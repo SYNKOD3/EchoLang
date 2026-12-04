@@ -20,6 +20,14 @@ export const LABELS: Record<ControlKind, string[]> = {
   play: ['Play voice message', 'Play', 'Reproduzir mensagem de voz', 'Reproduzir', 'Reproducir mensaje de voz', 'Reproducir'],
 };
 
+/** Buttons on the right of the chat header (calls, search, menu), in the order we prefer as an anchor. */
+export const HEADER_LABELS = [
+  'Ligação de vídeo', 'Chamada de vídeo', 'Video call', 'Videollamada', 'Llamada de video',
+  'Ligação de voz', 'Chamada de voz', 'Voice call', 'Llamada de voz',
+  'Pesquisar', 'Pesquisar mensagens', 'Search', 'Search messages', 'Buscar', 'Buscar mensajes',
+  'Mais opções', 'Menu', 'More options', 'Más opciones',
+];
+
 /** Legacy ids carried the direction and chat: `false_<jid>_<id>`. Since 2026 they are a bare id. */
 const LEGACY_ID_RE = /^(?:true|false)_/;
 const CHAT_JID_RE = /^(?:true|false)_([^_]+)_/;
@@ -133,6 +141,16 @@ export const sel = {
     doc.querySelector<HTMLElement>('#main [data-testid="conversation-compose-box-input"][contenteditable="true"]') ??
     sel.footer(doc)?.querySelector<HTMLElement>('[contenteditable="true"][role="textbox"], [contenteditable="true"]') ??
     null,
+  /** True when the user has typed something in the composer. */
+  composerHasText: (doc: Document = document) => !!sel.composer(doc)?.textContent?.trim(),
+  /** First action button of the chat header (call/search/menu), used to place the chat language chip. */
+  headerAction(doc: Document = document): HTMLElement | null {
+    const header = sel.header(doc);
+    if (!header) return null;
+    return findByLabel(header, HEADER_LABELS) ?? header.querySelector<HTMLElement>('[data-icon="search-alt"], [data-icon="menu"]')?.closest<HTMLElement>('button,[role=button]') ?? null;
+  },
+  /** The chat title element inside the header. */
+  headerTitleEl: (doc: Document = document) => sel.header(doc)?.querySelector<HTMLElement>('span[dir=auto]') ?? null,
   micButton: (doc: Document = document) => findControl(sel.footer(doc), 'mic'),
   /** Present only while WhatsApp is recording a voice note. */
   recordingCancelButton: (doc: Document = document) => findControl(sel.footer(doc), 'cancelRecording'),

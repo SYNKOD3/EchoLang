@@ -14,22 +14,34 @@ export interface ToolbarHandlers {
   onAutoChange(auto: boolean): void;
 }
 
-/** Inline in WhatsApp's composer row, styled like its native icons. */
-const CSS = `
-:host { display: flex; align-items: center; gap: 2px; flex: none; align-self: center; margin: 0 2px; }
+type ActionMode = 'record' | 'translate';
+
+/** One button in the composer row: EchoLang mic when empty, translate when there is text. */
+const ACTION_CSS = `
+:host { display: flex; align-items: center; flex: none; align-self: center; margin: 0 2px; }
 .b { width: 40px; height: 40px; border: none; border-radius: 50%; background: transparent; color: var(--el-icon);
   display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; position: relative;
   transition: background .15s, color .15s; }
 .b:hover { background: var(--el-hover); }
-.b svg { width: 24px; height: 24px; }
-.lang { width: auto; height: 28px; min-width: 34px; padding: 0 8px; border-radius: 14px; font-size: 12px; font-weight: 700;
-  letter-spacing: .5px; box-shadow: inset 0 0 0 1.5px currentColor; margin: 0 4px; }
-.lang.auto { color: var(--el-green-text); background: var(--el-green-tint); box-shadow: none; }
-.lang.auto::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--el-green); margin-right: 5px; }
-.rec::after { content: ''; position: absolute; top: 8px; right: 7px; width: 8px; height: 8px; border-radius: 50%;
+.b svg { width: 24px; height: 24px; animation: el-swap .16s ease-out; }
+.b.record::after { content: ''; position: absolute; top: 8px; right: 7px; width: 8px; height: 8px; border-radius: 50%;
   background: var(--el-green); box-shadow: 0 0 0 2px var(--el-panel); }
-.rec.recording { color: #fff; background: var(--el-rec); animation: el-pulse 1.2s ease-in-out infinite; }
-.rec.recording::after { display: none; }
+.b.translate { color: var(--el-green-text); }
+.b.recording { color: #fff; background: var(--el-rec); animation: el-pulse 1.2s ease-in-out infinite; }
+.b.recording::after { display: none; }
+@keyframes el-swap { from { transform: scale(.6) rotate(-20deg); opacity: 0; } }
+`;
+
+/** Language chip in the chat header, next to WhatsApp's call/search buttons. */
+const CHIP_CSS = `
+:host { display: flex; align-items: center; flex: none; align-self: center; margin: 0 6px; }
+.chip { height: 28px; min-width: 36px; padding: 0 9px; border: none; border-radius: 14px; background: transparent; color: var(--el-icon);
+  box-shadow: inset 0 0 0 1.5px currentColor; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  font-size: 12px; font-weight: 700; letter-spacing: .5px; cursor: pointer; transition: background .15s, color .15s; }
+.chip:hover { background: var(--el-hover); }
+.chip.auto { color: var(--el-green-text); background: var(--el-green-tint); box-shadow: none; }
+.chip.auto::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--el-green); }
+.chip.open { background: var(--el-hover); }
 `;
 
 /** WhatsApp dropdown menu. */
@@ -38,7 +50,7 @@ const POPOVER_CSS = `
 .pop { width: 300px; padding: 6px 0 8px; animation: el-in .14s ease-out; }
 .title { display: flex; align-items: center; gap: 10px; padding: 10px 16px 6px; font-size: 14.5px; font-weight: 500; }
 .title svg { width: 20px; height: 20px; color: var(--el-green); }
-.item { padding: 8px 16px; }
+.item { display: block; padding: 8px 16px; }
 .item .el-label { margin: 0 0 6px; }
 .item select { width: 100%; max-width: none; }
 .toggle { display: flex; align-items: flex-start; gap: 14px; padding: 10px 16px; cursor: pointer; }
@@ -49,29 +61,37 @@ const POPOVER_CSS = `
 `;
 
 export class Toolbar {
+  /** Composer-row host (single action button). */
   readonly host: HTMLElement;
+  /** Header host (chat language chip). */
+  readonly chipHost: HTMLElement;
   private readonly popHost: HTMLElement;
-  private readonly recordBtn: HTMLButtonElement;
+  private readonly actionBtn: HTMLButtonElement;
   private readonly langBtn: HTMLButtonElement;
   private readonly popover: HTMLDivElement;
   private prefs: ChatPrefs | null = null;
   private defaultLang: LangCode = 'en';
+  private mode: ActionMode | null = null;
+  private recording = false;
 
   constructor(private readonly handlers: ToolbarHandlers) {
-    const bar = createShadowHost('echolang-toolbar', CSS);
+    const bar = createShadowHost('echolang-toolbar', ACTION_CSS);
     this.host = bar.host;
-    this.langBtn = h('button', { class: 'b lang', title: t('toolbar_chatSettings'), onclick: () => this.togglePopover() });
-    const translateBtn = h(
-      'button',
-      { class: 'b', title: t('toolbar_translateText'), onclick: () => handlers.onTranslateText() },
-      icon('translate'),
-    );
-    this.recordBtn = h('button', { class: 'b rec', title: t('toolbar_record'), onclick: () => handlers.onRecord() }, icon('mic'));
-    bar.root.append(this.langBtn, translateBtn, this.recordBtn);
+    this.actionBtn = h('button', {
+      class: 'b',
+      onclick: () => (this.mode === 'translate' && !this.recording ? handlers.onTranslateText() : handlers.onRecord()),
+    });
+    bar.root.append(this.actionBtn);
+    this.setMode('record');
+
+    const chip = createShadowHost('echolang-chatlang', CHIP_CSS);
+    this.chipHost = chip.host;
+    this.langBtn = h('button', { class: 'chip', title: t('toolbar_chatSettings'), onclick: () => this.togglePopover() });
+    chip.root.append(this.langBtn);
 
     const pop = createShadowHost('echolang-popover', POPOVER_CSS);
     this.popHost = pop.host;
-    this.popover = h('div', { class: 'el-panel pop' });
+    this.popover = h('div', { class: 'el-panel pop', role: 'menu' });
     pop.root.appendChild(this.popover);
     this.popHost.hidden = true;
 
@@ -84,21 +104,31 @@ export class Toolbar {
       },
       true,
     );
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !this.popHost.hidden) this.closePopover();
+    });
   }
 
-  /** Keeps the buttons right before WhatsApp's mic (or send) button; removes them when no chat is open. */
+  /**
+   * Keeps the action button right before WhatsApp's mic/send button and the language chip
+   * before the header's call/search buttons; removes both when no chat is open.
+   */
   update(doc: Document = document): void {
     const footer = sel.footer(doc);
     const anchor = footer && (sel.micButton(doc) ?? sel.recordingSendButton(doc));
     if (!footer || !anchor) {
       this.host.remove();
+      this.chipHost.remove();
       this.closePopover();
       return;
     }
-    const slot = rowChild(anchor, footer, sel.composer(doc));
-    if (slot.parentElement && (this.host.parentElement !== slot.parentElement || this.host.nextElementSibling !== slot)) {
-      slot.parentElement.insertBefore(this.host, slot);
-    }
+    placeBefore(this.host, rowChild(anchor, footer, sel.composer(doc)));
+    this.setMode(sel.composerHasText(doc) ? 'translate' : 'record');
+
+    const header = sel.header(doc);
+    const action = header && sel.headerAction(doc);
+    if (header && action) placeBefore(this.chipHost, rowChild(action, header, sel.headerTitleEl(doc)));
+    else placeBefore(this.chipHost, this.host); // header layout unknown: keep the chip in the composer row
     if (!this.popHost.hidden) this.placePopover();
   }
 
@@ -111,8 +141,24 @@ export class Toolbar {
   }
 
   setRecording(on: boolean): void {
-    this.recordBtn.classList.toggle('recording', on);
-    this.recordBtn.replaceChildren(icon(on ? 'stop' : 'mic'));
+    this.recording = on;
+    this.renderAction();
+  }
+
+  private setMode(mode: ActionMode): void {
+    if (mode === this.mode) return;
+    this.mode = mode;
+    this.renderAction();
+  }
+
+  private renderAction(): void {
+    const btn = this.actionBtn;
+    const translate = this.mode === 'translate' && !this.recording;
+    btn.className = `b ${this.recording ? 'record recording' : translate ? 'translate' : 'record'}`;
+    const label = t(translate ? 'toolbar_translateText' : 'toolbar_record');
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+    btn.replaceChildren(icon(this.recording ? 'stop' : translate ? 'translate' : 'mic'));
   }
 
   private togglePopover(): void {
@@ -121,19 +167,28 @@ export class Toolbar {
       if (!this.popHost.isConnected) document.body.appendChild(this.popHost);
       applyTheme(this.popHost);
       this.popHost.hidden = false;
+      this.langBtn.classList.add('open');
       this.placePopover();
     } else this.closePopover();
   }
 
   private closePopover(): void {
     this.popHost.hidden = true;
+    this.langBtn.classList.remove('open');
   }
 
-  /** Opens upwards, right-aligned with the language button. */
+  /** Drops down from the header chip (or opens upwards when the chip sits in the composer). */
   private placePopover(): void {
     const r = this.langBtn.getBoundingClientRect();
-    this.popHost.style.bottom = `${Math.round(window.innerHeight - r.top + 10)}px`;
-    this.popHost.style.right = `${Math.max(8, Math.round(window.innerWidth - r.right - 80))}px`;
+    const s = this.popHost.style;
+    if (r.top < window.innerHeight / 2) {
+      s.top = `${Math.round(r.bottom + 8)}px`;
+      s.bottom = '';
+    } else {
+      s.bottom = `${Math.round(window.innerHeight - r.top + 10)}px`;
+      s.top = '';
+    }
+    s.right = `${Math.max(8, Math.round(window.innerWidth - r.right - 60))}px`;
   }
 
   private renderPopover(): void {
@@ -159,11 +214,16 @@ export class Toolbar {
   }
 }
 
-/** The ancestor of `anchor` that is a direct item of the row holding the composer. */
-export function rowChild(anchor: HTMLElement, footer: HTMLElement, composer: HTMLElement | null): HTMLElement {
+function placeBefore(host: HTMLElement, slot: HTMLElement): void {
+  if (slot === host || !slot.parentElement) return;
+  if (host.parentElement !== slot.parentElement || host.nextElementSibling !== slot) slot.parentElement.insertBefore(host, slot);
+}
+
+/** The ancestor of `anchor` that is a direct item of the row holding `sibling` (the composer or the chat title). */
+export function rowChild(anchor: HTMLElement, container: HTMLElement, sibling: HTMLElement | null): HTMLElement {
   let el = anchor;
-  while (el.parentElement && el.parentElement !== footer) {
-    if (composer && el.parentElement.contains(composer)) return el;
+  while (el.parentElement && el.parentElement !== container) {
+    if (sibling && el.parentElement.contains(sibling)) return el;
     el = el.parentElement;
   }
   return el;

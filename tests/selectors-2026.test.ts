@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getActiveChat } from '../lib/wa/chat';
 import { findByIcon, sel } from '../lib/wa/selectors';
+import { rowChild } from '../lib/wa/ui/toolbar';
 import { whatsappDom } from './dom';
 
 // Mirrors the structure reported by scripts/wa-dom-probe.js on WhatsApp Web (Dec 2026).
@@ -38,6 +39,18 @@ describe('selectors (2026 DOM: bare data-id, tails, svg titles)', () => {
   it('finds the composer and the mic', () => {
     expect(sel.composer(doc)?.getAttribute('data-testid')).toBe('conversation-compose-box-input');
     expect(sel.micButton(doc)?.getAttribute('aria-label')).toBe('Mensagem de voz');
+  });
+
+  it('knows when the composer has text', () => {
+    expect(sel.composerHasText(doc)).toBe(false);
+    sel.composer(doc)!.textContent = 'Olá';
+    expect(sel.composerHasText(doc)).toBe(true);
+  });
+
+  it('places the language chip before the header actions', () => {
+    const action = sel.headerAction(doc)!;
+    expect(action.getAttribute('aria-label')).toBe('Ligação de voz');
+    expect(rowChild(action, sel.header(doc)!, sel.headerTitleEl(doc)).className).toBe('actions');
   });
 
   it('finds icons by svg title', () => {

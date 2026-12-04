@@ -140,12 +140,14 @@ export default defineContentScript({
       runComposer();
     };
     document.addEventListener('keydown', onKeyDown, true);
+    document.addEventListener('input', schedule, true); // composer typing: swap mic ⇄ translate
     window.addEventListener('resize', schedule);
 
     ctx.onInvalidated(() => {
       observer.disconnect();
       browser.storage.onChanged.removeListener(onStorage);
       document.removeEventListener('keydown', onKeyDown, true);
+      document.removeEventListener('input', schedule, true);
       window.removeEventListener('resize', schedule);
       flow.close();
       document.querySelectorAll('[data-echolang]').forEach((el) => el.remove());
