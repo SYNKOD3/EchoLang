@@ -1,6 +1,11 @@
 {
   "name": "echolang",
   "description": "Translate WhatsApp Web voice notes and messages with ElevenLabs or VoiceStudio",
+  "homepage": "https://github.com/SYNKOD3/EchoLang#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SYNKOD3/EchoLang.git"
+  },
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -12,7 +17,6 @@
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
     "gen-key": "node scripts/gen-key.mjs",
-    "gen-icons": "node scripts/gen-icons.mjs",
     "postinstall": "wxt prepare"
   },
   "devDependencies": {
