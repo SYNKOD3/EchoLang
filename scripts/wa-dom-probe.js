@@ -5,7 +5,7 @@
 // Optional: start recording a voice note in WhatsApp and run it again (recording controls).
 // Privacy: no message text is collected; digits in ids are masked.
 (() => {
-  const mask = (s) => String(s ?? '').replace(/\d{4,}/g, (d) => d.slice(0, 2) + 'x'.repeat(d.length - 2));
+  const mask = (s) => String(s ?? '').replace(/\+?\d[\d\s().-]{6,}\d/g, '[phone]').replace(/\d{4,}/g, (d) => d.slice(0, 2) + 'x'.repeat(d.length - 2));
   const uniq = (a) => [...new Set(a.filter(Boolean))];
   const ATTRS = ['data-id', 'data-icon', 'data-testid', 'data-tab', 'data-pre-plain-text', 'role', 'aria-label', 'title', 'contenteditable', 'dir', 'tabindex'];
 
@@ -37,7 +37,7 @@
   const ids = [...(main?.querySelectorAll('[data-id]') || [])].map((e) => e.getAttribute('data-id'));
   const rows = [...(main?.querySelectorAll('[role="row"]') || [])];
   const lastRows = rows.slice(-4);
-  const labels = (root) => uniq([...(root?.querySelectorAll('[aria-label]') || [])].map((e) => `${e.tagName.toLowerCase()}: ${e.getAttribute('aria-label')}`));
+  const labels = (root) => uniq([...(root?.querySelectorAll('[aria-label]') || [])].map((e) => `${e.tagName.toLowerCase()}: ${mask(e.getAttribute('aria-label'))}`));
   const icons = (root) => uniq([...(root?.querySelectorAll('[data-icon]') || [])].map((e) => e.getAttribute('data-icon')));
   const svgTitles = (root) => uniq([...(root?.querySelectorAll('svg title') || [])].map((e) => e.textContent));
   const testids = (root) => uniq([...(root?.querySelectorAll('[data-testid]') || [])].map((e) => e.getAttribute('data-testid')));

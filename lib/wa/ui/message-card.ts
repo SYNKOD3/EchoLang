@@ -73,6 +73,11 @@ export class MessageCard {
   private align(): void {
     const rowRect = this.msg.getBoundingClientRect();
     if (!rowRect.width) return;
+    const bubble = this.msg.querySelector<HTMLElement>('[data-testid="msg-container"]');
+    if (bubble) {
+      this.host.style.marginLeft = `${Math.max(0, Math.round(bubble.getBoundingClientRect().left - rowRect.left))}px`;
+      return;
+    }
     for (const el of this.msg.querySelectorAll<HTMLElement>('div')) {
       const r = el.getBoundingClientRect();
       if (r.height > 20 && r.width > 40 && r.width < rowRect.width * 0.95) {
