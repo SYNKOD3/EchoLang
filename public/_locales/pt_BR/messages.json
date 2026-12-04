@@ -337,5 +337,8 @@
   },
   "panel_sendNow": {
     "message": "Enviar agora"
+  },
+  "menu_translateText": {
+    "message": "Traduzir texto digitado"
   }
 }

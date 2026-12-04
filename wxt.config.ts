@@ -32,6 +32,8 @@ export default defineConfig({
       ],
       optional_host_permissions: ['http://*/*', 'https://*/*'],
       action: { default_title: '__MSG_extName__' },
+      // The composer button shows the logo from inside WhatsApp's page.
+      web_accessible_resources: [{ resources: ['icon/logo-64.png', 'icon/logo-96.png'], matches: ['https://web.whatsapp.com/*'] }],
       ...(publicKey ? { key: publicKey } : {}),
     };
   },

@@ -39,6 +39,7 @@ export default defineContentScript({
         if (!chat) return;
         void store.setChatPrefs(chat.key, { auto }).then(applyPrefs);
       },
+      onOpenSettings: () => void client.openOptions().catch(() => {}),
     });
     const flow = new SendFlow({
       channel,

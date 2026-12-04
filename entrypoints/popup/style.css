@@ -2,7 +2,7 @@ html, body { background: var(--panel); }
 .popup { width: 300px; padding: 6px 0 14px; display: flex; flex-direction: column; }
 
 header { display: flex; align-items: center; gap: 10px; padding: 8px 12px 10px 16px; }
-header img { border-radius: 50%; }
+header img { display: block; }
 header strong { flex: 1; font-size: 17px; font-weight: 500; }
 .icon-btn {
   width: 36px; height: 36px; border-radius: 50%; border: none; background: transparent; color: var(--icon);

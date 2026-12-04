@@ -12,7 +12,7 @@ function sourceFiles(dir: string): string[] {
     .map((f) => join(dir, f));
 }
 
-const KEY_RE = /['"`]((?:common|stage|panel|toolbar|chat|msg|toast|err|popup|opt)_[A-Za-z]+)['"`]/g;
+const KEY_RE = /['"`]((?:common|stage|panel|toolbar|menu|chat|msg|toast|err|popup|opt)_[A-Za-z]+)['"`]/g;
 
 describe('i18n', () => {
   it('all locales have the same keys and non-empty messages', () => {
