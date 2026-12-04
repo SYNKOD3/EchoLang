@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="manifest.open_in_tab" content="true" />
+    <title>EchoLang</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="top">
+        <img src="/icon/48.png" alt="" width="40" height="40" />
+        <h1 data-i18n="opt_title"></h1>
+        <span id="saved" class="saved" data-i18n="common_saved" hidden></span>
+      </header>
+      <p class="warning" data-i18n="opt_banWarning"></p>
+
+      <section>
+        <h2 data-i18n="opt_general"></h2>
+        <label class="field"><span data-i18n="opt_myLang"></span><select id="myLang"></select></label>
+        <label class="field"><span data-i18n="opt_defaultTarget"></span><select id="defaultTargetLang"></select></label>
+      </section>
+
+      <section>
+        <h2 data-i18n="opt_voiceProvider"></h2>
+        <div class="radios">
+          <label><input type="radio" name="voiceProvider" value="elevenlabs" /> <span data-i18n="opt_elevenlabs"></span></label>
+          <label><input type="radio" name="voiceProvider" value="voicestudio" /> <span data-i18n="opt_voicestudio"></span></label>
+        </div>
+        <div id="vp-elevenlabs">
+          <label class="field"><span data-i18n="opt_apiKey"></span><input id="elevenlabsKey" type="password" autocomplete="off" /></label>
+        </div>
+        <div id="vp-voicestudio">
+          <label class="field"><span data-i18n="opt_baseUrl"></span><input id="vsBaseUrl" type="url" /></label>
+          <label class="field"><span data-i18n="opt_apiKeyOptional"></span><input id="vsKey" type="password" autocomplete="off" /></label>
+          <div class="box">
+            <h3 data-i18n="opt_vsCorsTitle"></h3>
+            <p data-i18n="opt_vsCorsText"></p>
+            <div class="copy-row"><code id="extOrigin"></code><button type="button" class="btn" data-copy="extOrigin" data-i18n="common_copy"></button></div>
+            <p class="small" data-i18n="opt_vsDocker"></p>
+            <div class="copy-row"><code id="vsDockerCmd"></code><button type="button" class="btn" data-copy="vsDockerCmd" data-i18n="common_copy"></button></div>
+            <p class="small" data-i18n="opt_vsDesktop"></p>
+            <div class="copy-row"><code id="vsDesktopCmd"></code><button type="button" class="btn" data-copy="vsDesktopCmd" data-i18n="common_copy"></button></div>
+            <p class="small muted" data-i18n="opt_vsLicense"></p>
+          </div>
+        </div>
+        <div class="row">
+          <button type="button" class="btn" id="testVoice" data-i18n="common_test"></button>
+          <span id="testVoiceResult" class="result"></span>
+        </div>
+      </section>
+
+      <section>
+        <h2 data-i18n="opt_voices"></h2>
+        <label class="field"><span data-i18n="opt_sendVoice"></span><select id="sendVoice"></select></label>
+        <label class="field"><span data-i18n="opt_readVoice"></span><select id="readVoice"></select></label>
+        <div class="row">
+          <button type="button" class="btn" id="loadVoices" data-i18n="opt_loadVoices"></button>
+          <span id="voicesResult" class="result"></span>
+        </div>
+        <details class="box">
+          <summary data-i18n="opt_clone"></summary>
+          <p data-i18n="opt_cloneIntro"></p>
+          <p class="small muted" data-i18n="opt_clonePaid"></p>
+          <blockquote data-i18n="opt_cloneSample"></blockquote>
+          <div class="row">
+            <button type="button" class="btn primary" id="cloneRecord" data-i18n="opt_cloneStart"></button>
+            <span id="cloneTimer" class="timer">0:00</span>
+            <div class="level"><div id="cloneLevel"></div></div>
+          </div>
+          <audio id="clonePreview" controls hidden></audio>
+          <label class="field"><span data-i18n="opt_cloneName"></span><input id="cloneName" type="text" maxlength="60" /></label>
+          <div class="row">
+            <button type="button" class="btn primary" id="cloneCreate" data-i18n="opt_cloneCreate" disabled></button>
+            <span id="cloneResult" class="result"></span>
+          </div>
+        </details>
+      </section>
+
+      <section>
+        <h2 data-i18n="opt_translation"></h2>
+        <label class="field"><span data-i18n="opt_translateProvider"></span>
+          <select id="translateProvider">
+            <option value="gemini">Google Gemini</option>
+            <option value="openai">OpenAI</option>
+            <option value="anthropic">Anthropic Claude</option>
+            <option value="local" data-i18n="opt_local"></option>
+          </select>
+        </label>
+        <div id="tp-gemini">
+          <label class="field"><span data-i18n="opt_apiKey"></span><input id="geminiKey" type="password" autocomplete="off" /></label>
+          <label class="field"><span data-i18n="opt_model"></span><input id="geminiModel" type="text" /></label>
+        </div>
+        <div id="tp-openai">
+          <label class="field"><span data-i18n="opt_apiKey"></span><input id="openaiKey" type="password" autocomplete="off" /></label>
+          <label class="field"><span data-i18n="opt_model"></span><input id="openaiModel" type="text" /></label>
+        </div>
+        <div id="tp-anthropic">
+          <label class="field"><span data-i18n="opt_apiKey"></span><input id="anthropicKey" type="password" autocomplete="off" /></label>
+          <label class="field"><span data-i18n="opt_model"></span><input id="anthropicModel" type="text" /></label>
+        </div>
+        <div id="tp-local">
+          <label class="field"><span data-i18n="opt_baseUrl"></span><input id="localBaseUrl" type="url" /></label>
+          <label class="field"><span data-i18n="opt_model"></span><input id="localModel" type="text" placeholder="llama3.1" /></label>
+          <label class="field"><span data-i18n="opt_apiKeyOptional"></span><input id="localKey" type="password" autocomplete="off" /></label>
+        </div>
+        <div class="row">
+          <button type="button" class="btn" id="testTranslate" data-i18n="common_test"></button>
+          <span id="testTranslateResult" class="result"></span>
+        </div>
+      </section>
+
+      <section>
+        <h2 data-i18n="opt_privacy"></h2>
+        <p data-i18n="opt_privacyText"></p>
+        <div class="row">
+          <button type="button" class="btn" id="clearCache" data-i18n="opt_clearCache"></button>
+          <button type="button" class="btn danger" id="deleteAll" data-i18n="opt_deleteAll"></button>
+          <span id="privacyResult" class="result"></span>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

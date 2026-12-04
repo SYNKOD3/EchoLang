@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>EchoLang</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="popup">
+      <header><img src="/icon/32.png" width="24" height="24" alt="" /><strong>EchoLang</strong></header>
+      <div class="status"><span data-i18n="popup_voice"></span><span id="voiceStatus"></span></div>
+      <div class="status"><span data-i18n="popup_translation"></span><span id="translateStatus"></span></div>
+      <label class="field"><span data-i18n="popup_myLang"></span><select id="myLang"></select></label>
+      <button type="button" id="openWa" class="btn primary" data-i18n="popup_openWhatsApp"></button>
+      <button type="button" id="openOptions" class="btn" data-i18n="popup_settings"></button>
+    </div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,267 @@
+import { browser } from 'wxt/browser';
+import { encodeAudio } from '../../lib/audio';
+import { describeError } from '../../lib/describe-error';
+import { formatSeconds } from '../../lib/format';
+import { applyI18n, t } from '../../lib/i18n';
+import { LANGUAGES } from '../../lib/languages';
+import { ensureHostPermission } from '../../lib/permissions';
+import { startRecording, type Recording } from '../../lib/recorder';
+import { client, store } from '../../lib/runtime';
+import type { DeepPartial } from '../../lib/storage';
+import type { Settings, TranslateProviderId, Voice, VoiceProviderId } from '../../lib/types';
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+
+let settings: Settings;
+let pending: Promise<unknown> = Promise.resolve();
+let savedTimer: ReturnType<typeof setTimeout> | undefined;
+
+function setResult(id: string, ok: boolean | null, text: string): void {
+  const el = $(id);
+  el.className = `result${ok === true ? ' ok' : ok === false ? ' fail' : ''}`;
+  el.textContent = text;
+}
+
+function flashSaved(): void {
+  const el = $('saved');
+  el.hidden = false;
+  clearTimeout(savedTimer);
+  savedTimer = setTimeout(() => (el.hidden = true), 1500);
+}
+
+async function save(patch: DeepPartial<Settings>): Promise<void> {
+  settings = await store.saveSettings(patch);
+  flashSaved();
+}
+
+function render(): void {
+  $<HTMLSelectElement>('myLang').value = settings.myLang;
+  $<HTMLSelectElement>('defaultTargetLang').value = settings.defaultTargetLang;
+  for (const r of document.querySelectorAll<HTMLInputElement>('input[name=voiceProvider]')) {
+    r.checked = r.value === settings.voice.provider;
+  }
+  $('vp-elevenlabs').hidden = settings.voice.provider !== 'elevenlabs';
+  $('vp-voicestudio').hidden = settings.voice.provider !== 'voicestudio';
+  $<HTMLInputElement>('elevenlabsKey').value = settings.voice.elevenlabs.apiKey;
+  $<HTMLInputElement>('vsBaseUrl').value = settings.voice.voicestudio.baseUrl;
+  $<HTMLInputElement>('vsKey').value = settings.voice.voicestudio.apiKey;
+
+  const tp = settings.translate;
+  $<HTMLSelectElement>('translateProvider').value = tp.provider;
+  for (const p of ['gemini', 'openai', 'anthropic', 'local'] as const) $(`tp-${p}`).hidden = tp.provider !== p;
+  $<HTMLInputElement>('geminiKey').value = tp.gemini.apiKey;
+  $<HTMLInputElement>('geminiModel').value = tp.gemini.model;
+  $<HTMLInputElement>('openaiKey').value = tp.openai.apiKey;
+  $<HTMLInputElement>('openaiModel').value = tp.openai.model;
+  $<HTMLInputElement>('anthropicKey').value = tp.anthropic.apiKey;
+  $<HTMLInputElement>('anthropicModel').value = tp.anthropic.model;
+  $<HTMLInputElement>('localBaseUrl').value = tp.local.baseUrl;
+  $<HTMLInputElement>('localModel').value = tp.local.model;
+  $<HTMLInputElement>('localKey').value = tp.local.apiKey;
+}
+
+/** Saves on `change`. Work is chained on `pending` so tests/clicks see saved values. */
+function bind(id: string, toPatch: (v: string) => DeepPartial<Settings>, before?: (v: string) => Promise<unknown>): void {
+  const el = $<HTMLInputElement | HTMLSelectElement>(id);
+  el.addEventListener('change', () => {
+    const value = el.value.trim();
+    const permission = before ? before(value) : Promise.resolve(); // starts inside the user gesture
+    pending = pending.then(async () => {
+      await permission;
+      await save(toPatch(value));
+      render();
+    });
+  });
+}
+
+function fillVoices(voices: Voice[]): void {
+  const cloned =
+    settings.clonedVoice && settings.clonedVoice.provider === settings.voice.provider ? settings.clonedVoice : null;
+  for (const [id, current] of [
+    ['sendVoice', settings.sendVoiceId],
+    ['readVoice', settings.readVoiceId],
+  ] as const) {
+    const select = $<HTMLSelectElement>(id);
+    select.replaceChildren(new Option('—', ''));
+    if (cloned) select.add(new Option(`★ ${t('opt_myClonedVoice')}: ${cloned.name}`, cloned.id));
+    for (const v of voices) {
+      if (v.id !== cloned?.id) select.add(new Option(v.category ? `${v.name} · ${v.category}` : v.name, v.id));
+    }
+    if (current && ![...select.options].some((o) => o.value === current)) select.add(new Option(current, current));
+    select.value = current;
+  }
+}
+
+async function loadVoices(): Promise<void> {
+  setResult('voicesResult', null, '…');
+  try {
+    await pending;
+    const voices = await client.call({ type: 'voices/list' });
+    const patch: DeepPartial<Settings> = {};
+    if (!settings.sendVoiceId && voices[0]) patch.sendVoiceId = voices[0].id;
+    if (!settings.readVoiceId && voices[0]) patch.readVoiceId = voices[0].id;
+    if (Object.keys(patch).length) await save(patch);
+    fillVoices(voices);
+    setResult('voicesResult', true, `✓ ${voices.length}`);
+  } catch (err) {
+    fillVoices([]);
+    setResult('voicesResult', false, `✗ ${describeError(err).message}`);
+  }
+}
+
+async function runTest(which: 'voice' | 'translate', resultId: string): Promise<void> {
+  setResult(resultId, null, '…');
+  try {
+    await pending;
+    await client.call({ type: 'provider/test', which });
+    setResult(resultId, true, `✓ ${t('common_ok')}`);
+    if (which === 'voice') void loadVoices();
+  } catch (err) {
+    setResult(resultId, false, `✗ ${describeError(err).message}`);
+  }
+}
+
+function setupVoiceStudioHelp(): void {
+  const origin = `chrome-extension://${browser.runtime.id}`;
+  $('extOrigin').textContent = origin;
+  $('vsDockerCmd').textContent =
+    `docker run -d --name voicestudio -p 127.0.0.1:3900:3900 -e OMNIVOICE_ALLOWED_ORIGINS=${origin} ` +
+    '-e OMNIVOICE_DATA_DIR=/app/omnivoice_data -v omnivoice-data:/app/omnivoice_data ghcr.io/debpalash/voicestudio:stable';
+  $('vsDesktopCmd').textContent =
+    `[Environment]::SetEnvironmentVariable("OMNIVOICE_ALLOWED_ORIGINS", "app://voicestudio,http://localhost:3900,http://127.0.0.1:3900,${origin}", "User")`;
+  for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+    btn.addEventListener('click', async () => {
+      await navigator.clipboard.writeText($(btn.dataset.copy ?? '').textContent ?? '');
+      const label = btn.textContent;
+      btn.textContent = t('common_copied');
+      setTimeout(() => (btn.textContent = label), 1200);
+    });
+  }
+}
+
+function setupCloneWizard(): void {
+  let recording: Recording | null = null;
+  let sample: Blob | null = null;
+  let raf = 0;
+  const recordBtn = $<HTMLButtonElement>('cloneRecord');
+  const createBtn = $<HTMLButtonElement>('cloneCreate');
+
+  recordBtn.addEventListener('click', async () => {
+    if (recording) {
+      const rec = recording;
+      recording = null;
+      cancelAnimationFrame(raf);
+      const seconds = (Date.now() - rec.startedAt) / 1000;
+      sample = await rec.stop();
+      recordBtn.textContent = t('opt_cloneStart');
+      const preview = $<HTMLAudioElement>('clonePreview');
+      preview.src = URL.createObjectURL(sample);
+      preview.hidden = false;
+      const tooShort = seconds < 30;
+      setResult('cloneResult', tooShort ? false : null, tooShort ? t('opt_cloneTooShort') : '');
+      createBtn.disabled = tooShort;
+      return;
+    }
+    try {
+      recording = await startRecording(3 * 60_000, () => recordBtn.click());
+    } catch {
+      setResult('cloneResult', false, t('opt_micDenied'));
+      return;
+    }
+    recordBtn.textContent = t('opt_cloneStop');
+    createBtn.disabled = true;
+    const rec = recording;
+    const tick = () => {
+      $('cloneTimer').textContent = formatSeconds((Date.now() - rec.startedAt) / 1000);
+      $('cloneLevel').style.width = `${Math.min(100, Math.round(rec.level() * 140))}%`;
+      raf = requestAnimationFrame(tick);
+    };
+    tick();
+  });
+
+  createBtn.addEventListener('click', async () => {
+    if (!sample) return;
+    const name = $<HTMLInputElement>('cloneName').value.trim() || 'EchoLang';
+    createBtn.disabled = true;
+    setResult('cloneResult', null, '…');
+    try {
+      await pending;
+      await client.call({ type: 'voices/clone', name, samples: [await encodeAudio(sample)] });
+      settings = await store.getSettings();
+      setResult('cloneResult', true, `✓ ${t('opt_cloneDone')}`);
+      await loadVoices();
+    } catch (err) {
+      setResult('cloneResult', false, `✗ ${describeError(err).message}`);
+      createBtn.disabled = false;
+    }
+  });
+}
+
+function setupPrivacy(): void {
+  $('clearCache').addEventListener('click', async () => {
+    await store.clearCache();
+    setResult('privacyResult', true, `✓ ${t('opt_done')}`);
+  });
+  $('deleteAll').addEventListener('click', async () => {
+    if (!confirm(t('opt_deleteConfirm'))) return;
+    await store.clearAll();
+    settings = await store.getSettings();
+    render();
+    fillVoices([]);
+    setResult('privacyResult', true, `✓ ${t('opt_done')}`);
+  });
+}
+
+async function init(): Promise<void> {
+  applyI18n(document);
+  document.documentElement.lang = browser.i18n.getUILanguage();
+  for (const id of ['myLang', 'defaultTargetLang']) {
+    const select = $<HTMLSelectElement>(id);
+    for (const l of LANGUAGES) select.add(new Option(`${l.native} (${l.code})`, l.code));
+  }
+
+  settings = await store.getSettings();
+  render();
+  fillVoices([]);
+
+  bind('myLang', (v) => ({ myLang: v }));
+  bind('defaultTargetLang', (v) => ({ defaultTargetLang: v }));
+  for (const radio of document.querySelectorAll<HTMLInputElement>('input[name=voiceProvider]')) {
+    radio.addEventListener('change', () => {
+      pending = pending.then(async () => {
+        await save({ voice: { provider: radio.value as VoiceProviderId } });
+        render();
+        await loadVoices();
+      });
+    });
+  }
+  bind('elevenlabsKey', (v) => ({ voice: { elevenlabs: { apiKey: v } } }));
+  bind('vsBaseUrl', (v) => ({ voice: { voicestudio: { baseUrl: v } } }), ensureHostPermission);
+  bind('vsKey', (v) => ({ voice: { voicestudio: { apiKey: v } } }));
+  bind('sendVoice', (v) => ({ sendVoiceId: v }));
+  bind('readVoice', (v) => ({ readVoiceId: v }));
+  bind('translateProvider', (v) => ({ translate: { provider: v as TranslateProviderId } }));
+  bind('geminiKey', (v) => ({ translate: { gemini: { apiKey: v } } }));
+  bind('geminiModel', (v) => ({ translate: { gemini: { model: v } } }));
+  bind('openaiKey', (v) => ({ translate: { openai: { apiKey: v } } }));
+  bind('openaiModel', (v) => ({ translate: { openai: { model: v } } }));
+  bind('anthropicKey', (v) => ({ translate: { anthropic: { apiKey: v } } }));
+  bind('anthropicModel', (v) => ({ translate: { anthropic: { model: v } } }));
+  bind('localBaseUrl', (v) => ({ translate: { local: { baseUrl: v } } }), ensureHostPermission);
+  bind('localModel', (v) => ({ translate: { local: { model: v } } }));
+  bind('localKey', (v) => ({ translate: { local: { apiKey: v } } }));
+
+  $('testVoice').addEventListener('click', () => void runTest('voice', 'testVoiceResult'));
+  $('testTranslate').addEventListener('click', () => void runTest('translate', 'testTranslateResult'));
+  $('loadVoices').addEventListener('click', () => void loadVoices());
+
+  setupVoiceStudioHelp();
+  setupCloneWizard();
+  setupPrivacy();
+
+  const voiceConfigured =
+    settings.voice.provider === 'voicestudio' ? !!settings.voice.voicestudio.baseUrl : !!settings.voice.elevenlabs.apiKey;
+  if (voiceConfigured) void loadVoices();
+}
+
+void init();
