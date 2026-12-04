@@ -3,7 +3,10 @@ import { defineConfig } from 'wxt';
 
 const PUBLIC_KEY_FILE = 'keys/public-key.txt';
 
+const BUILD_STAMP = new Date().toISOString().slice(0, 16).replace('T', ' ');
+
 export default defineConfig({
+  vite: () => ({ define: { __ECHOLANG_BUILD__: JSON.stringify(BUILD_STAMP) } }),
   manifest: ({ command }) => {
     // The `key` field pins the extension ID during development so the
     // VoiceStudio allowed origin stays stable. The Chrome Web Store rejects

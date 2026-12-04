@@ -84,10 +84,9 @@ export function classifyHttpError(status: number, bodyText: string): ErrorKind {
   return 'bad_response';
 }
 
-/** Pulls the provider's own explanation out of an HTTP error message (`<provider> HTTP 401: <body>`). */
-export function providerDetail(message: string): string | null {
-  const m = /HTTP \d{3}: ([\s\S]*)$/.exec(message);
-  const body = m?.[1]?.trim();
+/** The provider's own explanation inside an error response body (JSON or short plain text). */
+export function bodyDetail(rawBody: string): string | null {
+  const body = rawBody.trim();
   if (!body) return null;
   let text: unknown = null;
   try {
@@ -101,4 +100,10 @@ export function providerDetail(message: string): string | null {
   if (typeof text !== 'string' || !text.trim()) return null;
   const clean = text.trim().replace(/\s+/g, ' ');
   return clean.length > 220 ? `${clean.slice(0, 217)}…` : clean;
+}
+
+/** Pulls the provider's explanation out of an HTTP error message (`<provider> HTTP 401: <detail>`). */
+export function providerDetail(message: string): string | null {
+  const m = /HTTP \d{3}: ([\s\S]*)$/.exec(message);
+  return m ? bodyDetail(m[1]) : null;
 }

@@ -93,3 +93,15 @@ describe('providerDetail', () => {
     expect(providerDetail('no http prefix')).toBeNull();
   });
 });
+
+describe('error detail survives long bodies', () => {
+  it('keeps the provider message even when the JSON body is longer than 300 chars', async () => {
+    const { request } = await import('../lib/providers/http');
+    const message = 'Unusual activity detected. Free Tier usage disabled. If you are using a proxy/VPN you might need to purchase a Paid Plan.';
+    const body = JSON.stringify({ detail: { status: 'detected_unusual_activity', message, extra: 'x'.repeat(400) } });
+    const f = queueFetch(new Response(body, { status: 401 }));
+    const err = await request('https://api.elevenlabs.io/v1/voices', {}, { provider: 'elevenlabs', stage: 'list', fetchImpl: f }).catch((e) => e);
+    expect(err).toMatchObject({ kind: 'auth', status: 401 });
+    expect(providerDetail(err.message)).toBe(message);
+  });
+});

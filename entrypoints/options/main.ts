@@ -217,6 +217,7 @@ function setupPrivacy(): void {
 
 async function init(): Promise<void> {
   applyI18n(document);
+  $('build').textContent = `v${browser.runtime.getManifest().version} · build ${__ECHOLANG_BUILD__} UTC`;
   document.documentElement.lang = browser.i18n.getUILanguage();
   for (const id of ['myLang', 'defaultTargetLang']) {
     const select = $<HTMLSelectElement>(id);

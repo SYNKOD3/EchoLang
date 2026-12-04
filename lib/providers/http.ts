@@ -1,4 +1,4 @@
-import { ProviderError, classifyHttpError, type Stage } from './errors';
+import { ProviderError, bodyDetail, classifyHttpError, type Stage } from './errors';
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -36,7 +36,9 @@ export async function request(url: string, init: RequestInit, opts: RequestOptio
       await sleep(2000);
       continue;
     }
-    throw new ProviderError(kind, provider, stage, `${provider} HTTP ${res.status}: ${body.slice(0, 300)}`, res.status);
+    // Summarize from the full body: a truncated JSON body would lose the provider's explanation.
+    const summary = bodyDetail(body) ?? body.slice(0, 300);
+    throw new ProviderError(kind, provider, stage, `${provider} HTTP ${res.status}: ${summary}`, res.status);
   }
 }
 
