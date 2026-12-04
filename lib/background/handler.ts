@@ -3,6 +3,7 @@ import type { Envelope, Request } from '../messages';
 import { createPipeline } from '../pipeline';
 import { ProviderError } from '../providers/errors';
 import { createTranslator } from '../providers/translate/index';
+import { listModels } from '../providers/translate/models';
 import type { Translator } from '../providers/translate/types';
 import { createVoiceProvider } from '../providers/voice/index';
 import type { VoiceProvider } from '../providers/voice/types';
@@ -14,6 +15,7 @@ export interface HandlerDeps {
   openOptions: () => Promise<void>;
   makeVoice?: (s: Settings['voice']) => VoiceProvider;
   makeTranslator?: (s: Settings['translate']) => Translator;
+  listModels?: (s: Settings['translate']) => Promise<string[]>;
 }
 
 function toProviderError(err: unknown, provider: string, stage: 'test' | 'other'): ProviderError {
@@ -60,6 +62,8 @@ export function createHandler(deps: HandlerDeps) {
         if (!voiceId) throw new ProviderError('not_configured', settings.voice.provider, 'tts', 'No voice selected');
         return encodeAudio(await pipeline().synthesize(req.text, voiceId));
       }
+      case 'models/list':
+        return (deps.listModels ?? listModels)(settings.translate);
       case 'voices/list':
         return makeVoice(settings.voice).listVoices();
       case 'voices/clone': {

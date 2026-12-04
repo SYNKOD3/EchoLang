@@ -5,6 +5,7 @@ import { formatSeconds } from '../../lib/format';
 import { applyI18n, t } from '../../lib/i18n';
 import { LANGUAGES } from '../../lib/languages';
 import { ensureHostPermission } from '../../lib/permissions';
+import { suggestModel } from '../../lib/providers/translate/models';
 import { startRecording, type Recording } from '../../lib/recorder';
 import { client, store } from '../../lib/runtime';
 import type { DeepPartial } from '../../lib/storage';
@@ -64,7 +65,12 @@ function render(): void {
 }
 
 /** Saves on `change`. Work is chained on `pending` so tests/clicks see saved values. */
-function bind(id: string, toPatch: (v: string) => DeepPartial<Settings>, before?: (v: string) => Promise<unknown>): void {
+function bind(
+  id: string,
+  toPatch: (v: string) => DeepPartial<Settings>,
+  before?: (v: string) => Promise<unknown>,
+  after?: () => Promise<void>,
+): void {
   const el = $<HTMLInputElement | HTMLSelectElement>(id);
   el.addEventListener('change', () => {
     const value = el.value.trim();
@@ -73,6 +79,7 @@ function bind(id: string, toPatch: (v: string) => DeepPartial<Settings>, before?
       await permission;
       await save(toPatch(value));
       render();
+      await after?.();
     });
   });
 }
@@ -109,6 +116,41 @@ async function loadVoices(): Promise<void> {
   } catch (err) {
     fillVoices([]);
     setResult('voicesResult', false, `✗ ${describeError(err).message}`);
+  }
+}
+
+const MODEL_FIELD: Record<TranslateProviderId, string> = {
+  gemini: 'geminiModel',
+  openai: 'openaiModel',
+  anthropic: 'anthropicModel',
+  local: 'localModel',
+  proxy: 'proxyModel',
+};
+
+function translateConfigured(tp: Settings['translate']): boolean {
+  if (tp.provider === 'local') return !!tp.local.baseUrl;
+  if (tp.provider === 'proxy') return !!(tp.proxy.baseUrl && tp.proxy.apiKey);
+  return !!tp[tp.provider].apiKey;
+}
+
+/** Fills the model suggestions; picks one when the field is empty. `quiet` skips unconfigured providers. */
+async function loadModels(quiet = false): Promise<void> {
+  if (quiet && !translateConfigured(settings.translate)) return;
+  setResult('modelsResult', null, '…');
+  try {
+    await pending;
+    const provider = settings.translate.provider;
+    const models = await client.call({ type: 'models/list' });
+    if (settings.translate.provider !== provider) return;
+    $('modelOptions').replaceChildren(...models.map((m) => new Option(m, m)));
+    if (!settings.translate[provider].model && models.length) {
+      await save({ translate: { [provider]: { model: suggestModel(models) } } } as DeepPartial<Settings>);
+      render();
+    }
+    setResult('modelsResult', true, `✓ ${models.length} ${t('opt_models')}`);
+  } catch (err) {
+    $('modelOptions').replaceChildren();
+    setResult('modelsResult', false, `✗ ${describeError(err).message}`);
   }
 }
 
@@ -228,6 +270,12 @@ async function init(): Promise<void> {
   render();
   fillVoices([]);
 
+  /** Not awaited inside the save chain: the model request itself waits for `pending`. */
+  const reloadModels = async () => {
+    $('modelOptions').replaceChildren();
+    void loadModels(true);
+  };
+
   bind('myLang', (v) => ({ myLang: v }));
   bind('defaultTargetLang', (v) => ({ defaultTargetLang: v }));
   for (const radio of document.querySelectorAll<HTMLInputElement>('input[name=voiceProvider]')) {
@@ -244,23 +292,24 @@ async function init(): Promise<void> {
   bind('vsKey', (v) => ({ voice: { voicestudio: { apiKey: v } } }));
   bind('sendVoice', (v) => ({ sendVoiceId: v }));
   bind('readVoice', (v) => ({ readVoiceId: v }));
-  bind('translateProvider', (v) => ({ translate: { provider: v as TranslateProviderId } }));
-  bind('geminiKey', (v) => ({ translate: { gemini: { apiKey: v } } }));
+  bind('translateProvider', (v) => ({ translate: { provider: v as TranslateProviderId } }), undefined, reloadModels);
+  bind('geminiKey', (v) => ({ translate: { gemini: { apiKey: v } } }), undefined, reloadModels);
   bind('geminiModel', (v) => ({ translate: { gemini: { model: v } } }));
-  bind('openaiKey', (v) => ({ translate: { openai: { apiKey: v } } }));
+  bind('openaiKey', (v) => ({ translate: { openai: { apiKey: v } } }), undefined, reloadModels);
   bind('openaiModel', (v) => ({ translate: { openai: { model: v } } }));
-  bind('anthropicKey', (v) => ({ translate: { anthropic: { apiKey: v } } }));
+  bind('anthropicKey', (v) => ({ translate: { anthropic: { apiKey: v } } }), undefined, reloadModels);
   bind('anthropicModel', (v) => ({ translate: { anthropic: { model: v } } }));
-  bind('localBaseUrl', (v) => ({ translate: { local: { baseUrl: v } } }), ensureHostPermission);
+  bind('localBaseUrl', (v) => ({ translate: { local: { baseUrl: v } } }), ensureHostPermission, reloadModels);
   bind('localModel', (v) => ({ translate: { local: { model: v } } }));
-  bind('localKey', (v) => ({ translate: { local: { apiKey: v } } }));
-  bind('proxyBaseUrl', (v) => ({ translate: { proxy: { baseUrl: v } } }), ensureHostPermission);
-  bind('proxyKey', (v) => ({ translate: { proxy: { apiKey: v } } }));
+  bind('localKey', (v) => ({ translate: { local: { apiKey: v } } }), undefined, reloadModels);
+  bind('proxyBaseUrl', (v) => ({ translate: { proxy: { baseUrl: v } } }), ensureHostPermission, reloadModels);
+  bind('proxyKey', (v) => ({ translate: { proxy: { apiKey: v } } }), undefined, reloadModels);
   bind('proxyModel', (v) => ({ translate: { proxy: { model: v } } }));
 
   $('testVoice').addEventListener('click', () => void runTest('voice', 'testVoiceResult'));
   $('testTranslate').addEventListener('click', () => void runTest('translate', 'testTranslateResult'));
   $('loadVoices').addEventListener('click', () => void loadVoices());
+  $('loadModels').addEventListener('click', () => void loadModels());
 
   setupVoiceStudioHelp();
   setupCloneWizard();
@@ -269,6 +318,7 @@ async function init(): Promise<void> {
   const voiceConfigured =
     settings.voice.provider === 'voicestudio' ? !!settings.voice.voicestudio.baseUrl : !!settings.voice.elevenlabs.apiKey;
   if (voiceConfigured) void loadVoices();
+  void loadModels(true);
 }
 
 void init();

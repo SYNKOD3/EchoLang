@@ -74,6 +74,15 @@ describe('background handler', () => {
     });
   });
 
+  it('lists translation models for the configured provider', async () => {
+    const store = createStore(memoryStorage(), { fallbackLang: () => 'pt' });
+    await store.saveSettings({ translate: { provider: 'proxy' } });
+    const listModels = vi.fn(async (_s: unknown) => ['gpt-5-mini']);
+    const handle = createHandler({ store, openOptions: async () => {}, listModels });
+    expect(await handle({ type: 'models/list' })).toEqual({ ok: true, data: ['gpt-5-mini'] });
+    expect(listModels.mock.calls[0][0]).toMatchObject({ provider: 'proxy' });
+  });
+
   it('opens the options page', async () => {
     const { handle, openOptions } = setup();
     expect(await handle({ type: 'options/open' })).toEqual({ ok: true, data: { ok: true } });

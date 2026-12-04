@@ -221,6 +221,12 @@
   "opt_model": {
     "message": "Modelo"
   },
+  "opt_loadModels": {
+    "message": "Cargar modelos"
+  },
+  "opt_models": {
+    "message": "modelos"
+  },
   "opt_vsCorsTitle": {
     "message": "Permitir EchoLang en VoiceStudio"
   },

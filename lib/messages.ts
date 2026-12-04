@@ -9,6 +9,7 @@ export type Request =
   | { type: 'text/translate'; text: string; to: LangCode; from?: LangCode | 'auto' }
   | { type: 'speech/synthesize'; text: string; voice: 'send' | 'read' }
   | { type: 'voices/list' }
+  | { type: 'models/list' }
   | { type: 'voices/clone'; name: string; samples: EncodedAudio[] }
   | { type: 'provider/test'; which: 'voice' | 'translate' }
   | { type: 'options/open' };
@@ -18,6 +19,7 @@ export interface ResponseMap {
   'text/translate': { translation: string };
   'speech/synthesize': EncodedAudio;
   'voices/list': Voice[];
+  'models/list': string[];
   'voices/clone': { voiceId: string };
   'provider/test': { ok: true };
   'options/open': { ok: true };
