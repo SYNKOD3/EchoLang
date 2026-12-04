@@ -40,9 +40,10 @@ export function defaultSettings(myLang: LangCode): Settings {
     myLang,
     defaultTargetLang: myLang === 'en' ? 'es' : 'en',
     reviewBeforeSend: false,
+    emotionTags: true,
     voice: {
       provider: 'elevenlabs',
-      elevenlabs: { apiKey: '' },
+      elevenlabs: { apiKey: '', model: 'eleven_v4' },
       voicestudio: { baseUrl: 'http://127.0.0.1:3900', apiKey: '' },
     },
     translate: {

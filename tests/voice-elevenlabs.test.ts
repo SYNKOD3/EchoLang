@@ -15,7 +15,7 @@ describe('ElevenLabs', () => {
     expect(url).toBe('https://api.elevenlabs.io/v1/speech-to-text');
     expect(headersOf(init)['xi-api-key']).toBe('xi');
     const form = init?.body as FormData;
-    expect(form.get('model_id')).toBe('scribe_v1');
+    expect(form.get('model_id')).toBe('scribe_v3');
     expect((form.get('file') as File).name).toBe('audio.webm');
   });
 
@@ -24,17 +24,24 @@ describe('ElevenLabs', () => {
     await expect(el.transcribe(webm())).rejects.toMatchObject({ kind: 'empty', stage: 'stt' });
   });
 
-  it('synthesizes mp3 with the multilingual model', async () => {
+  it('synthesizes mp3 with Eleven v4 by default, keeping audio tags', async () => {
     const f = queueFetch(audioResponse([7, 8, 9]));
     const el = createElevenLabs({ apiKey: 'xi', fetchImpl: f, sleep: noSleep });
 
-    const blob = await el.synthesize({ text: 'Hola', voiceId: 'v 1' });
+    const blob = await el.synthesize({ text: '[laughs] Hola', voiceId: 'v 1' });
 
     expect(blob.type).toBe('audio/mpeg');
     expect(blob.size).toBe(3);
     const [url, init] = f.mock.calls[0];
     expect(url).toBe('https://api.elevenlabs.io/v1/text-to-speech/v%201?output_format=mp3_44100_128');
-    expect(JSON.parse(init?.body as string)).toEqual({ text: 'Hola', model_id: 'eleven_multilingual_v2' });
+    expect(JSON.parse(init?.body as string)).toEqual({ text: '[laughs] Hola', model_id: 'eleven_v4' });
+  });
+
+  it('strips audio tags for models that would read them aloud', async () => {
+    const f = queueFetch(audioResponse([1]));
+    const el = createElevenLabs({ apiKey: 'xi', model: 'eleven_multilingual_v2', fetchImpl: f, sleep: noSleep });
+    await el.synthesize({ text: '[excited] Hola, [laughs] ¿qué tal?', voiceId: 'v' });
+    expect(JSON.parse(f.mock.calls[0][1]?.body as string)).toEqual({ text: 'Hola, ¿qué tal?', model_id: 'eleven_multilingual_v2' });
   });
 
   it('requires a voice id to synthesize', async () => {

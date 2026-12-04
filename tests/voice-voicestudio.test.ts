@@ -71,7 +71,7 @@ describe('VoiceStudio', () => {
 
 describe('createVoiceProvider', () => {
   it('builds each provider', () => {
-    const voice = { elevenlabs: { apiKey: '' }, voicestudio: { baseUrl: 'http://h', apiKey: '' } };
+    const voice = { elevenlabs: { apiKey: '', model: 'eleven_v4' as const }, voicestudio: { baseUrl: 'http://h', apiKey: '' } };
     expect(createVoiceProvider({ ...voice, provider: 'elevenlabs' }).id).toBe('elevenlabs');
     expect(createVoiceProvider({ ...voice, provider: 'voicestudio' }).id).toBe('voicestudio');
   });

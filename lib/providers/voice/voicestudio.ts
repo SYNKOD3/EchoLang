@@ -4,6 +4,7 @@ import type { Voice } from '../../types';
 import { ProviderError, type Stage } from '../errors';
 import { readJson, request } from '../http';
 import type { TransportDeps } from '../translate/types';
+import { stripAudioTags } from './audio-tags';
 import type { VoiceProvider } from './types';
 
 /** Undocumented details of the VoiceStudio API live here; verify against a live server. */
@@ -72,7 +73,7 @@ export function createVoiceStudio(cfg: VoiceStudioConfig): VoiceProvider {
         {
           method: 'POST',
           headers: headers({ 'content-type': 'application/json' }),
-          body: JSON.stringify({ model: VOICESTUDIO.speechModel, voice: voiceId, input: text, response_format: 'mp3' }),
+          body: JSON.stringify({ model: VOICESTUDIO.speechModel, voice: voiceId, input: stripAudioTags(text), response_format: 'mp3' }),
         },
         opts('tts', 120_000),
       );

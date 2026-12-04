@@ -29,6 +29,8 @@ EchoLang é uma extensão de navegador para o **WhatsApp Web**. Você grava um �
 |---|---|
 | 🎙️ **Áudios traduzidos** | Fale no seu idioma, e o EchoLang envia um áudio nativo no idioma da outra pessoa. Se quiser, revise e edite o texto antes. |
 | 🧬 **A sua voz** | Clone sua voz lendo um texto por cerca de um minuto, ou escolha qualquer voz pronta. |
+| 🎭 **Emoção** | Com o **Eleven v4** da ElevenLabs, a IA coloca tags como `[laughs]` ou `[excited]` onde a sua mensagem mostra isso, e a sua voz interpreta. |
+| 🧹 **Fala limpa** | A IA corrige erros de transcrição, vícios de linguagem e repetições antes de a sua voz falar. |
 | 🎧 **Entenda os áudios recebidos** | O botão **Traduzir** embaixo de cada áudio mostra a transcrição e a tradução, e lê a tradução em voz alta no seu idioma. |
 | 💬 **Texto nos dois sentidos** | Traduza textos recebidos e traduza o que você digitou antes de enviar (`Ctrl+Shift+Enter`). |
 | 🔁 **Tradução automática por conversa** | Ligue uma vez, e cada mensagem nova daquela conversa já chega traduzida. |
@@ -81,7 +83,8 @@ npm run build
 1. Crie uma chave em <https://elevenlabs.io/app/settings/api-keys>. Ela começa com `sk_`; o *ID da chave*, que aparece ao lado, não funciona.
    Se restringir a chave, libere **Text to Speech**, **Speech to Text** e **Voices** (leitura, e escrita para clonar).
 2. Cole em **Configurações → Provedor de voz → Chave de API** e clique em **Testar**.
-3. A clonagem de voz exige um plano pago (Starter ou superior).
+3. Escolha o **modelo de voz**. O padrão é o **Eleven v4**, o mais expressivo, que aceita tags de emoção. O **Eleven v4 Turbo** é mais rápido. Se o seu plano não tiver acesso ao v4, use o **Multilingual v2**.
+4. A clonagem de voz exige um plano pago (Starter ou superior).
 
 </details>
 

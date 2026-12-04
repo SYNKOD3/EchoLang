@@ -361,5 +361,23 @@
   },
   "msg_expand": {
     "message": "Show translation"
+  },
+  "opt_ttsModel": {
+    "message": "Voice model"
+  },
+  "opt_modelV4": {
+    "message": "Eleven v4 — most expressive, supports emotions"
+  },
+  "opt_modelV4Turbo": {
+    "message": "Eleven v4 Turbo — faster, supports emotions"
+  },
+  "opt_modelV2": {
+    "message": "Multilingual v2 — classic (no emotion tags)"
+  },
+  "opt_emotionTags": {
+    "message": "Emotion in my voice notes"
+  },
+  "opt_emotionTagsHint": {
+    "message": "The AI adds tags like [laughs] or [excited] where your message shows it, so the voice performs it."
   }
 }

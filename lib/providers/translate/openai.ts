@@ -17,7 +17,7 @@ export function createOpenAITranslator(cfg: OpenAIConfig): Translator {
   const base = (cfg.baseUrl ?? 'https://api.openai.com/v1').replace(/\/+$/, '');
   return {
     id: provider,
-    async translate({ text, from, to }) {
+    async translate({ text, from, to, speech, audioTags }) {
       if (provider !== 'local' && !cfg.apiKey) {
         throw new ProviderError('not_configured', provider, 'translate', `${provider} API key not set`);
       }
@@ -34,7 +34,7 @@ export function createOpenAITranslator(cfg: OpenAIConfig): Translator {
           body: JSON.stringify({
             model: cfg.model,
             messages: [
-              { role: 'system', content: buildSystemPrompt(to, from) },
+              { role: 'system', content: buildSystemPrompt(to, from, speech, audioTags) },
               { role: 'user', content: buildUserPrompt(text) },
             ],
             ...(cfg.temperature !== undefined ? { temperature: cfg.temperature } : {}),

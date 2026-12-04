@@ -4,19 +4,23 @@ import type { Voice } from '../../types';
 import { ProviderError, type Stage } from '../errors';
 import { readJson, request } from '../http';
 import type { TransportDeps } from '../translate/types';
+import { stripAudioTags, TAG_MODELS } from './audio-tags';
 import type { VoiceProvider } from './types';
 
-export const ELEVENLABS_STT_MODEL = 'scribe_v1';
-export const ELEVENLABS_TTS_MODEL = 'eleven_multilingual_v2';
+export const ELEVENLABS_STT_MODEL = 'scribe_v3';
+export const ELEVENLABS_TTS_MODEL = 'eleven_v4';
 
 export interface ElevenLabsConfig extends TransportDeps {
   apiKey: string;
+  /** Text-to-speech model; defaults to Eleven v4. */
+  model?: string;
   baseUrl?: string;
 }
 
 export function createElevenLabs(cfg: ElevenLabsConfig): VoiceProvider {
   const provider = 'elevenlabs';
   const base = cfg.baseUrl ?? 'https://api.elevenlabs.io';
+  const model = cfg.model || ELEVENLABS_TTS_MODEL;
   const t = { fetchImpl: cfg.fetchImpl, sleep: cfg.sleep };
 
   function auth(stage: Stage): Record<string, string> {
@@ -56,7 +60,7 @@ export function createElevenLabs(cfg: ElevenLabsConfig): VoiceProvider {
         {
           method: 'POST',
           headers: { ...auth('tts'), 'content-type': 'application/json', accept: 'audio/mpeg' },
-          body: JSON.stringify({ text, model_id: ELEVENLABS_TTS_MODEL }),
+          body: JSON.stringify({ text: TAG_MODELS.has(model) ? text : stripAudioTags(text), model_id: model }),
         },
         { provider, stage: 'tts', timeoutMs: 60_000, ...t },
       );

@@ -56,7 +56,16 @@
           <label><input type="radio" name="voiceProvider" value="voicestudio" /><span data-i18n="opt_voicestudio"></span></label>
         </div>
         <div id="vp-elevenlabs">
-          <label class="field"><span data-i18n="opt_apiKey"></span><input id="elevenlabsKey" type="password" autocomplete="off" placeholder="sk_…" /></label>
+          <div class="grid2">
+            <label class="field"><span data-i18n="opt_apiKey"></span><input id="elevenlabsKey" type="password" autocomplete="off" placeholder="sk_…" /></label>
+            <label class="field"><span data-i18n="opt_ttsModel"></span>
+              <select id="elevenlabsModel">
+                <option value="eleven_v4" data-i18n="opt_modelV4"></option>
+                <option value="eleven_v4_turbo" data-i18n="opt_modelV4Turbo"></option>
+                <option value="eleven_multilingual_v2" data-i18n="opt_modelV2"></option>
+              </select>
+            </label>
+          </div>
         </div>
         <div id="vp-voicestudio">
           <div class="grid2">
@@ -74,6 +83,10 @@
             <p class="small muted" data-i18n="opt_vsLicense"></p>
           </details>
         </div>
+        <label class="toggle-row" id="emotionTagsRow">
+          <span class="text"><span data-i18n="opt_emotionTags"></span><span class="hint" data-i18n="opt_emotionTagsHint"></span></span>
+          <span class="switch"><input type="checkbox" id="emotionTags" role="switch" /><i></i><b></b></span>
+        </label>
         <div class="actions">
           <button type="button" class="btn" id="testVoice" data-i18n="common_test"></button>
           <span id="testVoiceResult" class="result"></span>

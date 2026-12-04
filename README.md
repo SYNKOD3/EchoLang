@@ -29,6 +29,8 @@ It is free and has **no server**. You bring your own API keys. They stay in your
 |---|---|
 | 🎙️ **Translated voice notes** | Speak in your language, and EchoLang sends a native voice note in the other person's language. Optionally review and edit the text first. |
 | 🧬 **Your own voice** | Clone your voice from about one minute of reading, or pick any preset voice. |
+| 🎭 **Emotion** | With ElevenLabs **Eleven v4**, the AI adds tags like `[laughs]` or `[excited]` where your message shows them, and your voice performs them. |
+| 🧹 **Clean speech** | The AI fixes transcription mistakes, filler words and repetitions before your words are spoken. |
 | 🎧 **Understand incoming audio** | A **Translate** chip under every voice note shows the transcript and the translation, and reads it back in your language. |
 | 💬 **Text both ways** | Translate received texts, and translate what you typed before sending (`Ctrl+Shift+Enter`). |
 | 🔁 **Auto-translate per chat** | Turn it on once, and every new message in that chat is translated as it arrives. |
@@ -81,7 +83,8 @@ npm run build
 1. Create an API key at <https://elevenlabs.io/app/settings/api-keys>. It starts with `sk_`, and the *key ID* shown next to it does not work.
    If you restrict the key, allow **Text to Speech**, **Speech to Text** and **Voices** (read, plus write for cloning).
 2. Paste it in **Settings → Voice provider → API key** and click **Test**.
-3. Voice cloning needs a paid plan (Starter or higher).
+3. Choose the **voice model**. The default is **Eleven v4**, the most expressive, which supports emotion tags. **Eleven v4 Turbo** is faster. If your plan has no v4 access, pick **Multilingual v2**.
+4. Voice cloning needs a paid plan (Starter or higher).
 
 </details>
 

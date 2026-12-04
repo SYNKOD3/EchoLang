@@ -5,6 +5,7 @@ import { ProviderError } from '../providers/errors';
 import { createTranslator } from '../providers/translate/index';
 import { listModels } from '../providers/translate/models';
 import type { Translator } from '../providers/translate/types';
+import { supportsAudioTags } from '../providers/voice/audio-tags';
 import { createVoiceProvider } from '../providers/voice/index';
 import type { VoiceProvider } from '../providers/voice/types';
 import type { Store } from '../storage';
@@ -54,9 +55,18 @@ export function createHandler(deps: HandlerDeps) {
 
     switch (req.type) {
       case 'speech/translate':
-        return pipeline().translateSpeech(decodeAudio(req.audio), req.to);
+        // Your own voice notes (polish) may get emotion tags when the TTS voice can perform them.
+        return pipeline().translateSpeech(decodeAudio(req.audio), req.to, {
+          polish: req.polish,
+          audioTags: !!req.polish && settings.emotionTags && supportsAudioTags(settings.voice),
+        });
       case 'text/translate':
-        return { translation: await pipeline().translateText(req.text, req.to, req.from ?? 'auto') };
+        return {
+          translation: await pipeline().translateText(req.text, req.to, req.from ?? 'auto', {
+            speech: req.speech,
+            audioTags: !!req.speech && settings.emotionTags && supportsAudioTags(settings.voice),
+          }),
+        };
       case 'speech/synthesize': {
         const voiceId = req.voice === 'send' ? settings.sendVoiceId : settings.readVoiceId;
         if (!voiceId) throw new ProviderError('not_configured', settings.voice.provider, 'tts', 'No voice selected');

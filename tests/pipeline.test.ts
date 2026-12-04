@@ -23,7 +23,7 @@ describe('pipeline', () => {
     const f = fakes('en');
     const r = await createPipeline(f).translateSpeech(new Blob(['a']), 'pt');
     expect(r).toEqual({ transcript: 'Hello', detectedLang: 'en', translation: 'Olá', sameLanguage: false });
-    expect(f.translator.translate).toHaveBeenCalledWith({ text: 'Hello', from: 'en', to: 'pt' });
+    expect(f.translator.translate).toHaveBeenCalledWith({ text: 'Hello', from: 'en', to: 'pt', speech: true });
   });
 
   it('skips translation when already in the target language', async () => {
@@ -36,7 +36,7 @@ describe('pipeline', () => {
   it('uses auto when the language is unknown', async () => {
     const f = fakes(null);
     await createPipeline(f).translateSpeech(new Blob(['a']), 'pt');
-    expect(f.translator.translate).toHaveBeenCalledWith({ text: 'Hello', from: 'auto', to: 'pt' });
+    expect(f.translator.translate).toHaveBeenCalledWith({ text: 'Hello', from: 'auto', to: 'pt', speech: true });
   });
 
   it('translates text and synthesizes', async () => {

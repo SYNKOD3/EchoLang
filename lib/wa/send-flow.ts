@@ -133,7 +133,7 @@ export class SendFlow {
     if (!draft) return;
     await this.run(gen, () => this.transcribe(audio), async () => {
       this.panel.showBusy('sttTranslate');
-      const r = await this.deps.client.call({ type: 'speech/translate', audio: await encodeAudio(audio), to: draft.targetLang });
+      const r = await this.deps.client.call({ type: 'speech/translate', audio: await encodeAudio(audio), to: draft.targetLang, polish: true });
       this.guard(gen);
       draft.transcript = r.transcript;
       draft.detectedLang = r.detectedLang;
@@ -153,19 +153,17 @@ export class SendFlow {
     draft.targetLang = lang;
     if (draft.chatKey) void this.deps.store.setChatPrefs(draft.chatKey, { targetLang: lang, targetLangSource: 'manual' });
     await this.run(gen, () => void this.changeLanguage(lang), async () => {
-      if (draft.detectedLang === lang) {
-        draft.translation = draft.transcript;
-      } else {
-        this.panel.showBusy('translate');
-        const r = await this.deps.client.call({
-          type: 'text/translate',
-          text: draft.transcript,
-          to: lang,
-          from: draft.detectedLang ?? 'auto',
-        });
-        this.guard(gen);
-        draft.translation = r.translation;
-      }
+      // Re-translate from the raw transcript (cleaned up again by the LLM, even into its own language).
+      this.panel.showBusy('translate');
+      const r = await this.deps.client.call({
+        type: 'text/translate',
+        text: draft.transcript,
+        to: lang,
+        from: draft.detectedLang ?? 'auto',
+        speech: true,
+      });
+      this.guard(gen);
+      draft.translation = r.translation;
       await this.synthesize(gen, draft.translation);
       this.showReview();
     });

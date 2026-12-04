@@ -361,5 +361,23 @@
   },
   "msg_expand": {
     "message": "Mostrar tradução"
+  },
+  "opt_ttsModel": {
+    "message": "Modelo de voz"
+  },
+  "opt_modelV4": {
+    "message": "Eleven v4 — mais expressivo, com emoções"
+  },
+  "opt_modelV4Turbo": {
+    "message": "Eleven v4 Turbo — mais rápido, com emoções"
+  },
+  "opt_modelV2": {
+    "message": "Multilingual v2 — clássico (sem tags de emoção)"
+  },
+  "opt_emotionTags": {
+    "message": "Emoção nos meus áudios"
+  },
+  "opt_emotionTagsHint": {
+    "message": "A IA coloca tags como [laughs] (risos) ou [excited] (empolgado) onde a sua mensagem mostra isso, e a voz interpreta."
   }
 }

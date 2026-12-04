@@ -5,8 +5,8 @@ import { ProviderError, type SerializedProviderError } from './providers/errors'
 import type { Voice } from './types';
 
 export type Request =
-  | { type: 'speech/translate'; audio: EncodedAudio; to: LangCode }
-  | { type: 'text/translate'; text: string; to: LangCode; from?: LangCode | 'auto' }
+  | { type: 'speech/translate'; audio: EncodedAudio; to: LangCode; polish?: boolean }
+  | { type: 'text/translate'; text: string; to: LangCode; from?: LangCode | 'auto'; speech?: boolean }
   | { type: 'speech/synthesize'; text: string; voice: 'send' | 'read' }
   | { type: 'voices/list' }
   | { type: 'models/list' }

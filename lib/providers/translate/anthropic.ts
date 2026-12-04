@@ -17,7 +17,7 @@ export function createAnthropicTranslator(cfg: AnthropicConfig): Translator {
   const base = cfg.baseUrl ?? 'https://api.anthropic.com';
   return {
     id: provider,
-    async translate({ text, from, to }) {
+    async translate({ text, from, to, speech, audioTags }) {
       if (!cfg.apiKey) throw new ProviderError('not_configured', provider, 'translate', `${provider} API key not set`);
       const res = await request(
         `${base}/v1/messages`,
@@ -34,7 +34,7 @@ export function createAnthropicTranslator(cfg: AnthropicConfig): Translator {
             model: cfg.model,
             max_tokens: 4096,
             temperature: 0.2,
-            system: buildSystemPrompt(to, from),
+            system: buildSystemPrompt(to, from, speech, audioTags),
             messages: [{ role: 'user', content: buildUserPrompt(text) }],
           }),
         },

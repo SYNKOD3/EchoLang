@@ -45,6 +45,10 @@ function render(): void {
   $('vp-elevenlabs').hidden = settings.voice.provider !== 'elevenlabs';
   $('vp-voicestudio').hidden = settings.voice.provider !== 'voicestudio';
   $<HTMLInputElement>('elevenlabsKey').value = settings.voice.elevenlabs.apiKey;
+  $<HTMLSelectElement>('elevenlabsModel').value = settings.voice.elevenlabs.model;
+  $<HTMLInputElement>('emotionTags').checked = settings.emotionTags;
+  // Tags only do something with ElevenLabs v4/v3 voices.
+  $('emotionTagsRow').hidden = settings.voice.provider !== 'elevenlabs' || settings.voice.elevenlabs.model === 'eleven_multilingual_v2';
   $<HTMLInputElement>('vsBaseUrl').value = settings.voice.voicestudio.baseUrl;
   $<HTMLInputElement>('vsKey').value = settings.voice.voicestudio.apiKey;
 
@@ -293,6 +297,11 @@ async function init(): Promise<void> {
     });
   }
   bind('elevenlabsKey', (v) => ({ voice: { elevenlabs: { apiKey: v } } }));
+  bind('elevenlabsModel', (v) => ({ voice: { elevenlabs: { model: v as Settings['voice']['elevenlabs']['model'] } } }));
+  const emotion = $<HTMLInputElement>('emotionTags');
+  emotion.addEventListener('change', () => {
+    pending = pending.then(() => save({ emotionTags: emotion.checked }));
+  });
   bind('vsBaseUrl', (v) => ({ voice: { voicestudio: { baseUrl: v } } }), ensureHostPermission);
   bind('vsKey', (v) => ({ voice: { voicestudio: { apiKey: v } } }));
   bind('sendVoice', (v) => ({ sendVoiceId: v }));

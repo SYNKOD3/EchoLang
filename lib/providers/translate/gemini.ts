@@ -14,7 +14,7 @@ export function createGeminiTranslator(cfg: GeminiConfig): Translator {
   const base = cfg.baseUrl ?? 'https://generativelanguage.googleapis.com';
   return {
     id: provider,
-    async translate({ text, from, to }) {
+    async translate({ text, from, to, speech, audioTags }) {
       if (!cfg.apiKey) throw new ProviderError('not_configured', provider, 'translate', 'Gemini API key not set');
       const res = await request(
         `${base}/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent`,
@@ -22,7 +22,7 @@ export function createGeminiTranslator(cfg: GeminiConfig): Translator {
           method: 'POST',
           headers: { 'content-type': 'application/json', 'x-goog-api-key': cfg.apiKey },
           body: JSON.stringify({
-            systemInstruction: { parts: [{ text: buildSystemPrompt(to, from) }] },
+            systemInstruction: { parts: [{ text: buildSystemPrompt(to, from, speech, audioTags) }] },
             contents: [{ role: 'user', parts: [{ text: buildUserPrompt(text) }] }],
             generationConfig: { temperature: 0.2 },
           }),
