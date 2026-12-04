@@ -1,3 +1,4 @@
+import type { FormatCache, ProxyFormat } from './providers/translate/proxy';
 import type { LangCode } from './languages';
 import type { CacheEntry, ChatPrefs, ProviderStatus, Settings, StatusMap } from './types';
 
@@ -49,6 +50,7 @@ export function defaultSettings(myLang: LangCode): Settings {
       openai: { apiKey: '', model: DEFAULT_MODELS.openai },
       anthropic: { apiKey: '', model: DEFAULT_MODELS.anthropic },
       local: { baseUrl: 'http://localhost:11434/v1', model: '', apiKey: '' },
+      proxy: { baseUrl: '', apiKey: '', model: '' },
     },
     sendVoiceId: '',
     readVoiceId: '',
@@ -148,7 +150,23 @@ export function createStore(area: StorageArea, opts: StoreOptions) {
     await area.set({ status: s });
   }
 
+  /** Proxy format per (base URL, model) — see providers/translate/proxy.ts. */
+  const proxyFormats: FormatCache = {
+    get: async (key) => (await read<Record<string, ProxyFormat>>('proxyFormats', {}))[key] ?? null,
+    async set(key, format) {
+      const all = await read<Record<string, ProxyFormat>>('proxyFormats', {});
+      all[key] = format;
+      await area.set({ proxyFormats: all });
+    },
+    async clear(key) {
+      const all = await read<Record<string, ProxyFormat>>('proxyFormats', {});
+      delete all[key];
+      await area.set({ proxyFormats: all });
+    },
+  };
+
   return {
+    proxyFormats,
     getSettings,
     saveSettings,
     getChatPrefs,

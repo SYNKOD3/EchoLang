@@ -12,7 +12,7 @@ EchoLang is free and has **no server**. You use your own keys, which stay in you
 | Job | Providers |
 |---|---|
 | Transcription, voice and cloning | [ElevenLabs](https://elevenlabs.io) (cloud) or [VoiceStudio](https://github.com/debpalash/voicestudio) (local, open source) |
-| Translation | Google Gemini, OpenAI, Anthropic Claude, or a local OpenAI-compatible model (Ollama, LM Studio) |
+| Translation | Google Gemini, OpenAI, Anthropic Claude, a proxy / token reseller, or a local OpenAI-compatible model (Ollama, LM Studio) |
 
 > ⚠️ EchoLang automates actions in WhatsApp Web. WhatsApp may restrict accounts that use automation. Use it at your own risk.
 
@@ -36,7 +36,7 @@ To develop with hot reload, run `npm run dev`. Dev builds have a fixed extension
 ### 1. Voice provider
 
 **ElevenLabs**
-1. Create an API key at <https://elevenlabs.io/app/settings/api-keys>. It needs speech-to-text, text-to-speech and voices permissions.
+1. Create an API key at <https://elevenlabs.io/app/settings/api-keys>. If you restrict the key, allow **Text to Speech**, **Speech to Text** and **Voices** (read, plus write for cloning). Otherwise the test fails with "missing the permission …".
 2. Paste it in **Settings → Voice provider → API key**, then click **Test connection**.
 3. Voice cloning needs a paid plan (Starter or higher).
 
@@ -65,8 +65,11 @@ To develop with hot reload, run `npm run dev`. Dev builds have a fixed extension
 | OpenAI | <https://platform.openai.com/api-keys> | `gpt-4.1-mini` |
 | Claude | <https://console.anthropic.com/settings/keys> | `claude-haiku-5-5` |
 | Local | none | any model your server has |
+| Proxy | your reseller's key | any model the reseller sells |
 
 **Ollama:** run `ollama pull llama3.1` and set URL `http://localhost:11434/v1` with model `llama3.1`. If the test fails with an authorization error (HTTP 403), Ollama is refusing the extension's origin: restart it with `OLLAMA_ORIGINS=chrome-extension://*`. **LM Studio:** start the local server and use `http://localhost:1234/v1`.
+
+**Proxy:** for a token reseller or gateway that sells GPT and/or Claude under its own URL (for example `https://api.example.com/v1`). EchoLang detects, per model, whether it answers in the OpenAI format (`/v1/chat/completions`) or the Anthropic format (`/v1/messages`) and remembers it.
 
 For a server on a host other than `localhost` or `127.0.0.1`, Chrome asks you to allow access when you save the URL.
 

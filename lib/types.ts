@@ -4,7 +4,7 @@ import type { LangCode } from './languages';
 export type { LangCode };
 
 export type VoiceProviderId = 'elevenlabs' | 'voicestudio';
-export type TranslateProviderId = 'gemini' | 'openai' | 'anthropic' | 'local';
+export type TranslateProviderId = 'gemini' | 'openai' | 'anthropic' | 'local' | 'proxy';
 
 export interface Settings {
   myLang: LangCode;
@@ -20,6 +20,7 @@ export interface Settings {
     openai: { apiKey: string; model: string };
     anthropic: { apiKey: string; model: string };
     local: { baseUrl: string; model: string; apiKey: string };
+    proxy: { baseUrl: string; apiKey: string; model: string };
   };
   sendVoiceId: string;
   readVoiceId: string;

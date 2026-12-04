@@ -7,7 +7,7 @@ export interface OpenAIConfig extends TransportDeps {
   apiKey: string;
   model: string;
   baseUrl?: string;
-  providerId?: 'openai' | 'local';
+  providerId?: 'openai' | 'local' | 'proxy';
   /** Omitted for OpenAI cloud: newer models reject non-default temperatures. */
   temperature?: number;
 }
@@ -18,8 +18,8 @@ export function createOpenAITranslator(cfg: OpenAIConfig): Translator {
   return {
     id: provider,
     async translate({ text, from, to }) {
-      if (provider === 'openai' && !cfg.apiKey) {
-        throw new ProviderError('not_configured', provider, 'translate', 'OpenAI API key not set');
+      if (provider !== 'local' && !cfg.apiKey) {
+        throw new ProviderError('not_configured', provider, 'translate', `${provider} API key not set`);
       }
       if (provider === 'local' && (!cfg.model || !cfg.baseUrl)) {
         throw new ProviderError('not_configured', provider, 'translate', 'Local LLM URL or model not set');

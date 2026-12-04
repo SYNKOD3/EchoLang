@@ -46,7 +46,11 @@ async function init(): Promise<void> {
   const tr = settings.translate;
   renderStatus(
     document.getElementById('translateStatus')!,
-    tr.provider === 'local' ? !!(tr.local.baseUrl && tr.local.model) : !!tr[tr.provider].apiKey,
+    tr.provider === 'local'
+      ? !!(tr.local.baseUrl && tr.local.model)
+      : tr.provider === 'proxy'
+        ? !!(tr.proxy.baseUrl && tr.proxy.apiKey && tr.proxy.model)
+        : !!tr[tr.provider].apiKey,
     tr.provider,
     status.translate,
   );

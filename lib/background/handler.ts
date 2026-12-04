@@ -24,7 +24,8 @@ function toProviderError(err: unknown, provider: string, stage: 'test' | 'other'
 
 export function createHandler(deps: HandlerDeps) {
   const makeVoice = deps.makeVoice ?? ((s: Settings['voice']) => createVoiceProvider(s));
-  const makeTranslator = deps.makeTranslator ?? ((s: Settings['translate']) => createTranslator(s));
+  const makeTranslator =
+    deps.makeTranslator ?? ((s: Settings['translate']) => createTranslator(s, { proxyFormats: deps.store.proxyFormats }));
 
   async function testProvider(settings: Settings, which: 'voice' | 'translate'): Promise<{ ok: true }> {
     const provider = which === 'voice' ? settings.voice.provider : settings.translate.provider;

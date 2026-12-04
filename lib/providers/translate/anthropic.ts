@@ -7,15 +7,18 @@ export interface AnthropicConfig extends TransportDeps {
   apiKey: string;
   model: string;
   baseUrl?: string;
+  providerId?: 'anthropic' | 'proxy';
+  /** Also send `Authorization: Bearer` (many resellers expect it instead of x-api-key). */
+  bearer?: boolean;
 }
 
 export function createAnthropicTranslator(cfg: AnthropicConfig): Translator {
-  const provider = 'anthropic';
+  const provider = cfg.providerId ?? 'anthropic';
   const base = cfg.baseUrl ?? 'https://api.anthropic.com';
   return {
     id: provider,
     async translate({ text, from, to }) {
-      if (!cfg.apiKey) throw new ProviderError('not_configured', provider, 'translate', 'Anthropic API key not set');
+      if (!cfg.apiKey) throw new ProviderError('not_configured', provider, 'translate', `${provider} API key not set`);
       const res = await request(
         `${base}/v1/messages`,
         {
@@ -25,6 +28,7 @@ export function createAnthropicTranslator(cfg: AnthropicConfig): Translator {
             'x-api-key': cfg.apiKey,
             'anthropic-version': '2023-06-01',
             'anthropic-dangerous-direct-browser-access': 'true',
+            ...(cfg.bearer ? { authorization: `Bearer ${cfg.apiKey}` } : {}),
           },
           body: JSON.stringify({
             model: cfg.model,

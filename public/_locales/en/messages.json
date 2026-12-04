@@ -1,106 +1,320 @@
 {
-  "extName": { "message": "EchoLang" },
-  "extDescription": { "message": "Translate WhatsApp Web voice notes and messages into any language, using your own ElevenLabs, VoiceStudio and AI keys." },
-  "common_cancel": { "message": "Cancel" },
-  "common_send": { "message": "Send" },
-  "common_close": { "message": "Close" },
-  "common_retry": { "message": "Try again" },
-  "common_openSettings": { "message": "Open settings" },
-  "common_copy": { "message": "Copy" },
-  "common_copied": { "message": "Copied!" },
-  "common_download": { "message": "Download MP3" },
-  "common_restore": { "message": "Restore original" },
-  "common_test": { "message": "Test connection" },
-  "common_saved": { "message": "Saved" },
-  "common_ok": { "message": "Working" },
-  "common_notConfigured": { "message": "Not configured" },
-  "stage_recording": { "message": "Recording…" },
-  "stage_sttTranslate": { "message": "Transcribing and translating…" },
-  "stage_translate": { "message": "Translating…" },
-  "stage_tts": { "message": "Generating voice…" },
-  "stage_sending": { "message": "Sending voice note…" },
-  "stage_capturing": { "message": "Reading audio…" },
-  "stage_stt": { "message": "Transcription" },
-  "stage_clone": { "message": "Voice cloning" },
-  "stage_list": { "message": "Loading voices" },
-  "stage_test": { "message": "Connection test" },
-  "stage_other": { "message": "Processing" },
-  "panel_stop": { "message": "Stop" },
-  "panel_youSaid": { "message": "You said" },
-  "panel_translation": { "message": "Translation (editable)" },
-  "panel_language": { "message": "Send in" },
-  "panel_regenerate": { "message": "Regenerate voice" },
-  "toolbar_record": { "message": "Record a translated voice note" },
-  "toolbar_translateText": { "message": "Translate typed text (Ctrl+Shift+Enter)" },
-  "toolbar_chatSettings": { "message": "Language for this chat" },
-  "chat_targetLang": { "message": "Translate my messages to" },
-  "chat_auto": { "message": "Auto-translate incoming messages in this chat" },
-  "chat_autoHint": { "message": "Voice notes translated automatically are marked as played." },
-  "msg_translate": { "message": "Translate" },
-  "msg_listen": { "message": "Play translation" },
-  "msg_showOriginal": { "message": "Show original" },
-  "msg_hideOriginal": { "message": "Hide original" },
-  "msg_alreadyIn": { "message": "Already in" },
-  "toast_sentAsFile": { "message": "Sent as an audio file (voice note mode was unavailable)." },
-  "toast_textTranslated": { "message": "Text translated. Review it and press Enter to send." },
-  "err_notConfigured": { "message": "Set up this provider in the EchoLang settings" },
-  "err_auth": { "message": "Invalid or unauthorized API key" },
-  "err_quota": { "message": "Out of credits or quota" },
-  "err_rateLimit": { "message": "Too many requests, wait a moment" },
-  "err_network": { "message": "Could not reach the provider" },
-  "err_cors": { "message": "VoiceStudio refused the request: add the EchoLang origin to OMNIVOICE_ALLOWED_ORIGINS (see settings)." },
-  "err_emptyAudio": { "message": "I couldn't understand the audio, please record again" },
-  "err_empty": { "message": "The provider returned an empty response" },
-  "err_timeout": { "message": "Took too long" },
-  "err_unknown": { "message": "Something went wrong" },
-  "err_micDenied": { "message": "Microphone blocked. Allow the microphone for web.whatsapp.com and try again." },
-  "err_sendFailed": { "message": "Couldn't send automatically. Download the MP3 and attach it manually." },
-  "err_captureFailed": { "message": "Couldn't read this audio" },
-  "popup_voice": { "message": "Voice" },
-  "popup_translation": { "message": "Translation" },
-  "popup_myLang": { "message": "My language" },
-  "popup_openWhatsApp": { "message": "Open WhatsApp Web" },
-  "popup_settings": { "message": "Settings" },
-  "opt_title": { "message": "EchoLang settings" },
-  "opt_banWarning": { "message": "EchoLang automates actions in WhatsApp Web. WhatsApp may restrict accounts that use automation; use at your own risk." },
-  "opt_general": { "message": "General" },
-  "opt_myLang": { "message": "My language" },
-  "opt_defaultTarget": { "message": "Default language for my messages" },
-  "opt_voiceProvider": { "message": "Voice provider (transcription, voice and cloning)" },
-  "opt_elevenlabs": { "message": "ElevenLabs (cloud)" },
-  "opt_voicestudio": { "message": "VoiceStudio (local, open source)" },
-  "opt_apiKey": { "message": "API key" },
-  "opt_apiKeyOptional": { "message": "API key (optional)" },
-  "opt_baseUrl": { "message": "Server URL" },
-  "opt_model": { "message": "Model" },
-  "opt_vsCorsTitle": { "message": "Allow EchoLang in VoiceStudio" },
-  "opt_vsCorsText": { "message": "VoiceStudio only accepts requests from allowed origins. Add the origin below to OMNIVOICE_ALLOWED_ORIGINS (comma-separated, keeping the values already there) and restart VoiceStudio." },
-  "opt_vsDocker": { "message": "Docker" },
-  "opt_vsDesktop": { "message": "Desktop app (Windows PowerShell, then restart VoiceStudio)" },
-  "opt_vsLicense": { "message": "Note: VoiceStudio's default OmniVoice model weights are licensed CC-BY-NC (non-commercial use only)." },
-  "opt_voices": { "message": "Voices" },
-  "opt_sendVoice": { "message": "Voice for my translated voice notes" },
-  "opt_readVoice": { "message": "Voice for reading received messages" },
-  "opt_loadVoices": { "message": "Load voices" },
-  "opt_myClonedVoice": { "message": "My cloned voice" },
-  "opt_clone": { "message": "Clone my voice" },
-  "opt_cloneIntro": { "message": "Read the text below aloud for about one minute, in a quiet place. The recording is sent only to your voice provider." },
-  "opt_clonePaid": { "message": "On ElevenLabs, voice cloning requires a paid plan (Starter or higher)." },
-  "opt_cloneSample": { "message": "Hello! I'm recording this sample so EchoLang can learn the sound of my voice. I usually speak calmly, but sometimes I get excited and talk a little faster. Today the weather is nice, and I'm planning to take a walk in the park, buy some fresh bread and call a few friends. Numbers are important too: one, two, three, four, five, six, seven, eight, nine, ten. I like music, movies, good coffee and long conversations. When I travel, I enjoy learning a few words in the local language and trying new food. Thank you for listening; this is the end of my voice sample, and I hope it sounds just like me." },
-  "opt_cloneStart": { "message": "Start recording" },
-  "opt_cloneStop": { "message": "Stop" },
-  "opt_cloneName": { "message": "Voice name" },
-  "opt_cloneCreate": { "message": "Create voice" },
-  "opt_cloneDone": { "message": "Voice created and selected for your voice notes." },
-  "opt_cloneTooShort": { "message": "Record at least 30 seconds." },
-  "opt_micDenied": { "message": "Microphone blocked. Allow microphone access for this page and try again." },
-  "opt_translation": { "message": "Translation" },
-  "opt_translateProvider": { "message": "Translation provider" },
-  "opt_local": { "message": "OpenAI-compatible local (Ollama, LM Studio)" },
-  "opt_privacy": { "message": "Privacy" },
-  "opt_privacyText": { "message": "EchoLang has no server. Your keys are stored only in this browser, and audio and text go directly from your browser to the providers you chose." },
-  "opt_clearCache": { "message": "Clear translation cache" },
-  "opt_deleteAll": { "message": "Delete all EchoLang data" },
-  "opt_deleteConfirm": { "message": "Delete all settings, keys and cache?" },
-  "opt_done": { "message": "Done" }
+  "extName": {
+    "message": "EchoLang"
+  },
+  "extDescription": {
+    "message": "Translate WhatsApp Web voice notes and messages into any language, using your own ElevenLabs, VoiceStudio and AI keys."
+  },
+  "common_cancel": {
+    "message": "Cancel"
+  },
+  "common_send": {
+    "message": "Send"
+  },
+  "common_close": {
+    "message": "Close"
+  },
+  "common_retry": {
+    "message": "Try again"
+  },
+  "common_openSettings": {
+    "message": "Open settings"
+  },
+  "common_copy": {
+    "message": "Copy"
+  },
+  "common_copied": {
+    "message": "Copied!"
+  },
+  "common_download": {
+    "message": "Download MP3"
+  },
+  "common_restore": {
+    "message": "Restore original"
+  },
+  "common_test": {
+    "message": "Test connection"
+  },
+  "common_saved": {
+    "message": "Saved"
+  },
+  "common_ok": {
+    "message": "Working"
+  },
+  "common_notConfigured": {
+    "message": "Not configured"
+  },
+  "stage_recording": {
+    "message": "Recording…"
+  },
+  "stage_sttTranslate": {
+    "message": "Transcribing and translating…"
+  },
+  "stage_translate": {
+    "message": "Translating…"
+  },
+  "stage_tts": {
+    "message": "Generating voice…"
+  },
+  "stage_sending": {
+    "message": "Sending voice note…"
+  },
+  "stage_capturing": {
+    "message": "Reading audio…"
+  },
+  "stage_stt": {
+    "message": "Transcription"
+  },
+  "stage_clone": {
+    "message": "Voice cloning"
+  },
+  "stage_list": {
+    "message": "Loading voices"
+  },
+  "stage_test": {
+    "message": "Connection test"
+  },
+  "stage_other": {
+    "message": "Processing"
+  },
+  "panel_stop": {
+    "message": "Stop"
+  },
+  "panel_youSaid": {
+    "message": "You said"
+  },
+  "panel_translation": {
+    "message": "Translation (editable)"
+  },
+  "panel_language": {
+    "message": "Send in"
+  },
+  "panel_regenerate": {
+    "message": "Regenerate voice"
+  },
+  "toolbar_record": {
+    "message": "Record a translated voice note"
+  },
+  "toolbar_translateText": {
+    "message": "Translate typed text (Ctrl+Shift+Enter)"
+  },
+  "toolbar_chatSettings": {
+    "message": "Language for this chat"
+  },
+  "chat_targetLang": {
+    "message": "Translate my messages to"
+  },
+  "chat_auto": {
+    "message": "Auto-translate incoming messages in this chat"
+  },
+  "chat_autoHint": {
+    "message": "Voice notes translated automatically are marked as played."
+  },
+  "msg_translate": {
+    "message": "Translate"
+  },
+  "msg_listen": {
+    "message": "Play translation"
+  },
+  "msg_showOriginal": {
+    "message": "Show original"
+  },
+  "msg_hideOriginal": {
+    "message": "Hide original"
+  },
+  "msg_alreadyIn": {
+    "message": "Already in"
+  },
+  "toast_sentAsFile": {
+    "message": "Sent as an audio file (voice note mode was unavailable)."
+  },
+  "toast_textTranslated": {
+    "message": "Text translated. Review it and press Enter to send."
+  },
+  "err_notConfigured": {
+    "message": "Set up this provider in the EchoLang settings"
+  },
+  "err_auth": {
+    "message": "Invalid or unauthorized API key"
+  },
+  "err_quota": {
+    "message": "Out of credits or quota"
+  },
+  "err_rateLimit": {
+    "message": "Too many requests, wait a moment"
+  },
+  "err_network": {
+    "message": "Could not reach the provider"
+  },
+  "err_cors": {
+    "message": "VoiceStudio refused the request: add the EchoLang origin to OMNIVOICE_ALLOWED_ORIGINS (see settings)."
+  },
+  "err_emptyAudio": {
+    "message": "I couldn't understand the audio, please record again"
+  },
+  "err_empty": {
+    "message": "The provider returned an empty response"
+  },
+  "err_timeout": {
+    "message": "Took too long"
+  },
+  "err_unknown": {
+    "message": "Something went wrong"
+  },
+  "err_micDenied": {
+    "message": "Microphone blocked. Allow the microphone for web.whatsapp.com and try again."
+  },
+  "err_sendFailed": {
+    "message": "Couldn't send automatically. Download the MP3 and attach it manually."
+  },
+  "err_captureFailed": {
+    "message": "Couldn't read this audio"
+  },
+  "popup_voice": {
+    "message": "Voice"
+  },
+  "popup_translation": {
+    "message": "Translation"
+  },
+  "popup_myLang": {
+    "message": "My language"
+  },
+  "popup_openWhatsApp": {
+    "message": "Open WhatsApp Web"
+  },
+  "popup_settings": {
+    "message": "Settings"
+  },
+  "opt_title": {
+    "message": "EchoLang settings"
+  },
+  "opt_banWarning": {
+    "message": "EchoLang automates actions in WhatsApp Web. WhatsApp may restrict accounts that use automation; use at your own risk."
+  },
+  "opt_general": {
+    "message": "General"
+  },
+  "opt_myLang": {
+    "message": "My language"
+  },
+  "opt_defaultTarget": {
+    "message": "Default language for my messages"
+  },
+  "opt_voiceProvider": {
+    "message": "Voice provider (transcription, voice and cloning)"
+  },
+  "opt_elevenlabs": {
+    "message": "ElevenLabs (cloud)"
+  },
+  "opt_voicestudio": {
+    "message": "VoiceStudio (local, open source)"
+  },
+  "opt_apiKey": {
+    "message": "API key"
+  },
+  "opt_apiKeyOptional": {
+    "message": "API key (optional)"
+  },
+  "opt_baseUrl": {
+    "message": "Server URL"
+  },
+  "opt_model": {
+    "message": "Model"
+  },
+  "opt_vsCorsTitle": {
+    "message": "Allow EchoLang in VoiceStudio"
+  },
+  "opt_vsCorsText": {
+    "message": "VoiceStudio only accepts requests from allowed origins. Add the origin below to OMNIVOICE_ALLOWED_ORIGINS (comma-separated, keeping the values already there) and restart VoiceStudio."
+  },
+  "opt_vsDocker": {
+    "message": "Docker"
+  },
+  "opt_vsDesktop": {
+    "message": "Desktop app (Windows PowerShell, then restart VoiceStudio)"
+  },
+  "opt_vsLicense": {
+    "message": "Note: VoiceStudio's default OmniVoice model weights are licensed CC-BY-NC (non-commercial use only)."
+  },
+  "opt_voices": {
+    "message": "Voices"
+  },
+  "opt_sendVoice": {
+    "message": "Voice for my translated voice notes"
+  },
+  "opt_readVoice": {
+    "message": "Voice for reading received messages"
+  },
+  "opt_loadVoices": {
+    "message": "Load voices"
+  },
+  "opt_myClonedVoice": {
+    "message": "My cloned voice"
+  },
+  "opt_clone": {
+    "message": "Clone my voice"
+  },
+  "opt_cloneIntro": {
+    "message": "Read the text below aloud for about one minute, in a quiet place. The recording is sent only to your voice provider."
+  },
+  "opt_clonePaid": {
+    "message": "On ElevenLabs, voice cloning requires a paid plan (Starter or higher)."
+  },
+  "opt_cloneSample": {
+    "message": "Hello! I'm recording this sample so EchoLang can learn the sound of my voice. I usually speak calmly, but sometimes I get excited and talk a little faster. Today the weather is nice, and I'm planning to take a walk in the park, buy some fresh bread and call a few friends. Numbers are important too: one, two, three, four, five, six, seven, eight, nine, ten. I like music, movies, good coffee and long conversations. When I travel, I enjoy learning a few words in the local language and trying new food. Thank you for listening; this is the end of my voice sample, and I hope it sounds just like me."
+  },
+  "opt_cloneStart": {
+    "message": "Start recording"
+  },
+  "opt_cloneStop": {
+    "message": "Stop"
+  },
+  "opt_cloneName": {
+    "message": "Voice name"
+  },
+  "opt_cloneCreate": {
+    "message": "Create voice"
+  },
+  "opt_cloneDone": {
+    "message": "Voice created and selected for your voice notes."
+  },
+  "opt_cloneTooShort": {
+    "message": "Record at least 30 seconds."
+  },
+  "opt_micDenied": {
+    "message": "Microphone blocked. Allow microphone access for this page and try again."
+  },
+  "opt_translation": {
+    "message": "Translation"
+  },
+  "opt_translateProvider": {
+    "message": "Translation provider"
+  },
+  "opt_local": {
+    "message": "OpenAI-compatible local (Ollama, LM Studio)"
+  },
+  "opt_proxy": {
+    "message": "Proxy (token reseller / gateway)"
+  },
+  "opt_proxyHint": {
+    "message": "Any service with its own URL and key that resells GPT or Claude models. EchoLang detects, per model, whether it speaks the OpenAI or the Anthropic format."
+  },
+  "opt_privacy": {
+    "message": "Privacy"
+  },
+  "opt_privacyText": {
+    "message": "EchoLang has no server. Your keys are stored only in this browser, and audio and text go directly from your browser to the providers you chose."
+  },
+  "opt_clearCache": {
+    "message": "Clear translation cache"
+  },
+  "opt_deleteAll": {
+    "message": "Delete all EchoLang data"
+  },
+  "opt_deleteConfirm": {
+    "message": "Delete all settings, keys and cache?"
+  },
+  "opt_done": {
+    "message": "Done"
+  }
 }

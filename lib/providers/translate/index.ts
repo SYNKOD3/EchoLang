@@ -2,10 +2,18 @@ import type { Settings } from '../../types';
 import { createAnthropicTranslator } from './anthropic';
 import { createGeminiTranslator } from './gemini';
 import { createOpenAITranslator } from './openai';
+import { createProxyTranslator, memoryFormatCache, type FormatCache } from './proxy';
 import type { TransportDeps, Translator } from './types';
 
-export function createTranslator(s: Settings['translate'], deps: TransportDeps = {}): Translator {
+const sharedFormats = memoryFormatCache();
+
+export function createTranslator(
+  s: Settings['translate'],
+  { proxyFormats, ...deps }: TransportDeps & { proxyFormats?: FormatCache } = {},
+): Translator {
   switch (s.provider) {
+    case 'proxy':
+      return createProxyTranslator({ ...s.proxy, formats: proxyFormats ?? sharedFormats, ...deps });
     case 'gemini':
       return createGeminiTranslator({ ...s.gemini, ...deps });
     case 'openai':

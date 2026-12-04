@@ -5,6 +5,7 @@ const NAMES: Record<string, string> = {
   openai: 'OpenAI',
   anthropic: 'Claude',
   local: 'Local LLM',
+  proxy: 'Proxy',
   extension: 'EchoLang',
 };
 

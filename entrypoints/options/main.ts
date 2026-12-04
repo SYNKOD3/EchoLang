@@ -48,7 +48,7 @@ function render(): void {
 
   const tp = settings.translate;
   $<HTMLSelectElement>('translateProvider').value = tp.provider;
-  for (const p of ['gemini', 'openai', 'anthropic', 'local'] as const) $(`tp-${p}`).hidden = tp.provider !== p;
+  for (const p of ['gemini', 'openai', 'anthropic', 'local', 'proxy'] as const) $(`tp-${p}`).hidden = tp.provider !== p;
   $<HTMLInputElement>('geminiKey').value = tp.gemini.apiKey;
   $<HTMLInputElement>('geminiModel').value = tp.gemini.model;
   $<HTMLInputElement>('openaiKey').value = tp.openai.apiKey;
@@ -58,6 +58,9 @@ function render(): void {
   $<HTMLInputElement>('localBaseUrl').value = tp.local.baseUrl;
   $<HTMLInputElement>('localModel').value = tp.local.model;
   $<HTMLInputElement>('localKey').value = tp.local.apiKey;
+  $<HTMLInputElement>('proxyBaseUrl').value = tp.proxy.baseUrl;
+  $<HTMLInputElement>('proxyKey').value = tp.proxy.apiKey;
+  $<HTMLInputElement>('proxyModel').value = tp.proxy.model;
 }
 
 /** Saves on `change`. Work is chained on `pending` so tests/clicks see saved values. */
@@ -250,6 +253,9 @@ async function init(): Promise<void> {
   bind('localBaseUrl', (v) => ({ translate: { local: { baseUrl: v } } }), ensureHostPermission);
   bind('localModel', (v) => ({ translate: { local: { model: v } } }));
   bind('localKey', (v) => ({ translate: { local: { apiKey: v } } }));
+  bind('proxyBaseUrl', (v) => ({ translate: { proxy: { baseUrl: v } } }), ensureHostPermission);
+  bind('proxyKey', (v) => ({ translate: { proxy: { apiKey: v } } }));
+  bind('proxyModel', (v) => ({ translate: { proxy: { model: v } } }));
 
   $('testVoice').addEventListener('click', () => void runTest('voice', 'testVoiceResult'));
   $('testTranslate').addEventListener('click', () => void runTest('translate', 'testTranslateResult'));

@@ -13,6 +13,7 @@ const TRANSLATE_SETTINGS: Settings['translate'] = {
   openai: { apiKey: '', model: 'o' },
   anthropic: { apiKey: '', model: 'a' },
   local: { baseUrl: 'http://localhost:11434/v1', model: '', apiKey: '' },
+  proxy: { baseUrl: '', apiKey: '', model: '' },
 };
 
 describe('openai translator', () => {

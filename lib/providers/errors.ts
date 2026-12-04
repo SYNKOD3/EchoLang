@@ -83,3 +83,22 @@ export function classifyHttpError(status: number, bodyText: string): ErrorKind {
   if (status === 400 && (body.includes('api key') || body.includes('api_key'))) return 'auth';
   return 'bad_response';
 }
+
+/** Pulls the provider's own explanation out of an HTTP error message (`<provider> HTTP 401: <body>`). */
+export function providerDetail(message: string): string | null {
+  const m = /HTTP \d{3}: ([\s\S]*)$/.exec(message);
+  const body = m?.[1]?.trim();
+  if (!body) return null;
+  let text: unknown = null;
+  try {
+    const j = JSON.parse(body) as Record<string, unknown>;
+    const pick = (v: unknown): unknown =>
+      typeof v === 'string' ? v : v && typeof v === 'object' ? (v as Record<string, unknown>).message : null;
+    text = pick(j.detail) ?? pick(j.error) ?? j.message ?? null;
+  } catch {
+    text = /^[^<{[]/.test(body) ? body : null;
+  }
+  if (typeof text !== 'string' || !text.trim()) return null;
+  const clean = text.trim().replace(/\s+/g, ' ');
+  return clean.length > 220 ? `${clean.slice(0, 217)}…` : clean;
+}
