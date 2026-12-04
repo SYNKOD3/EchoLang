@@ -1,0 +1,61 @@
+import { t } from '../i18n';
+import type { Client } from '../messages';
+import { DEFAULT_CHAT_PREFS, type Store } from '../storage';
+import type { ActiveChat } from './chat';
+import { sel } from './selectors';
+import { reportError } from './ui/report';
+import { showToast } from './ui/toast';
+
+export interface ComposerDeps {
+  store: Store;
+  client: Client;
+  getChat(): ActiveChat | null;
+  doc?: Document;
+}
+
+let busy = false;
+
+/** Replaces the text typed in WhatsApp's composer with its translation (undoable from the toast). */
+export async function translateComposer(deps: ComposerDeps): Promise<void> {
+  const doc = deps.doc ?? document;
+  const composer = sel.composer(doc);
+  const original = composer?.innerText.trim() ?? '';
+  if (!composer || !original || busy) return;
+  busy = true;
+  const progress = showToast(t('stage_translate'), { durationMs: 60_000 });
+  try {
+    const chat = deps.getChat();
+    const [settings, prefs] = await Promise.all([
+      deps.store.getSettings(),
+      chat ? deps.store.getChatPrefs(chat.key) : Promise.resolve(DEFAULT_CHAT_PREFS),
+    ]);
+    const to = prefs.targetLang ?? settings.defaultTargetLang;
+    const { translation } = await deps.client.call({ type: 'text/translate', text: original, to });
+    progress.close();
+    replaceText(composer, translation);
+    showToast(t('toast_textTranslated'), {
+      kind: 'success',
+      durationMs: 30_000,
+      action: { label: t('common_restore'), run: () => replaceText(composer, original) },
+    });
+  } catch (err) {
+    progress.close();
+    reportError(err, deps.client);
+  } finally {
+    busy = false;
+  }
+}
+
+/** Goes through the editor's own input pipeline, so WhatsApp's editor state stays in sync. */
+function replaceText(composer: HTMLElement, text: string): void {
+  const doc = composer.ownerDocument;
+  composer.focus();
+  const selection = doc.getSelection();
+  if (selection) {
+    const range = doc.createRange();
+    range.selectNodeContents(composer);
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+  doc.execCommand('insertText', false, text);
+}
