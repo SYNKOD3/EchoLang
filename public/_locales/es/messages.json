@@ -338,10 +338,13 @@
   "panel_sendNow": {
     "message": "Enviar ahora"
   },
-  "menu_translateText": {
-    "message": "Traducir texto escrito"
-  },
   "toast_translationCopied": {
     "message": "No pude escribir en el cuadro de mensaje. La traducción se copió — selecciona el texto y pulsa Ctrl+V:"
+  },
+  "common_on": {
+    "message": "activado"
+  },
+  "common_off": {
+    "message": "desactivado"
   }
 }

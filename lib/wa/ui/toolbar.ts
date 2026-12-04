@@ -5,7 +5,7 @@ import type { ChatPrefs } from '../../types';
 import { sel } from '../selectors';
 import { createShadowHost, h } from './dom';
 import { icon } from './icons';
-import { languageSelect } from './language-select';
+import { langName, langTag, languageSelect } from './language-select';
 import { applyTheme } from './theme';
 
 export interface ToolbarHandlers {
@@ -31,29 +31,37 @@ const BUTTON_CSS = `
 .logo.recording svg { width: 22px; height: 22px; color: #fff; }
 `;
 
-/** WhatsApp dropdown menu. */
+/** Compact icon bar; the language picker expands above it on click. */
 const MENU_CSS = `
 :host { position: fixed; z-index: 1000; }
-.pop { width: 310px; padding: 4px 0 8px; animation: el-in .14s ease-out; }
-.top { display: flex; align-items: center; gap: 10px; padding: 8px 8px 6px 16px; }
-.top img { width: 24px; height: 24px; }
-.top strong { flex: 1; font-size: 15px; font-weight: 500; }
-.top .el-icon-btn { width: 34px; height: 34px; }
-.top .el-icon-btn svg { width: 20px; height: 20px; }
-.act { display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px 16px; border: none; background: none; color: var(--el-text);
-  font-size: 14.5px; text-align: left; cursor: pointer; }
-.act:hover:not(:disabled) { background: var(--el-hover); }
-.act:disabled { color: var(--el-muted); cursor: default; }
-.act svg { width: 22px; height: 22px; color: var(--el-icon); }
-.act .kbd { margin-left: auto; font-size: 11.5px; color: var(--el-muted); }
-.item { display: block; padding: 8px 16px; }
-.item .el-label { margin: 0 0 6px; }
-.item select { width: 100%; max-width: none; }
-.toggle { display: flex; align-items: flex-start; gap: 14px; padding: 10px 16px; cursor: pointer; }
-.toggle:hover { background: var(--el-hover); }
-.toggle .text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
-.toggle .hint { font-size: 12.5px; color: var(--el-muted); }
-.sep { height: 1px; background: var(--el-border); margin: 6px 0; }
+.pop { display: flex; flex-direction: column; align-items: stretch; border-radius: 26px; padding: 4px; animation: el-in .14s ease-out; }
+.pop.expanded { border-radius: 18px; }
+.icons { display: flex; align-items: center; gap: 2px; }
+.ic { position: relative; width: 40px; height: 40px; border: none; border-radius: 50%; background: transparent; padding: 0;
+  color: var(--el-icon); display: grid; place-items: center; cursor: pointer; transition: background .15s, color .15s; }
+.ic:hover:not(:disabled) { background: var(--el-hover); color: var(--el-text); }
+.ic:disabled { opacity: .38; cursor: default; }
+.ic svg { width: 22px; height: 22px; }
+.ic.on { color: var(--el-green-text); background: var(--el-green-tint); }
+.ic.lang { width: auto; min-width: 40px; padding: 0 10px; border-radius: 20px; font-size: 12.5px; font-weight: 700; letter-spacing: .5px; }
+.ic.lang.open { background: var(--el-hover); color: var(--el-text); }
+.div { width: 1px; height: 22px; background: var(--el-border); margin: 0 3px; }
+
+/* Tooltip (WhatsApp-like dark label above the icon). */
+.ic[data-tip]:hover::after, .ic[data-tip]:focus-visible::after {
+  content: attr(data-tip); position: absolute; bottom: calc(100% + 10px); right: 50%; transform: translateX(50%);
+  white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis;
+  background: #111b21; color: #e9edef; font-size: 12.5px; font-weight: 400; letter-spacing: 0; line-height: 1.3;
+  padding: 6px 10px; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,.3); pointer-events: none; z-index: 2;
+  animation: el-in .12s ease-out .25s both;
+}
+.ic[data-tip]:last-child:hover::after { right: 0; transform: none; }
+.ic[data-tip]:first-child:hover::after { right: auto; left: 0; transform: none; }
+:host([data-theme="dark"]) .ic[data-tip]:hover::after { background: #e9edef; color: #111b21; }
+
+.expand { padding: 8px 8px 6px; display: flex; flex-direction: column; gap: 6px; }
+.expand .el-label { margin: 0 4px; }
+.expand select { width: 100%; max-width: none; }
 `;
 
 /** Extension resource URL (declared in web_accessible_resources so WhatsApp's page can load it). */
@@ -168,6 +176,7 @@ export class Toolbar {
   }
 
   private closeMenu(): void {
+    this.langOpen = false;
     this.menuHost.hidden = true;
     this.button.classList.remove('open');
   }
@@ -176,10 +185,11 @@ export class Toolbar {
   private placeMenu(): void {
     const r = this.button.getBoundingClientRect();
     this.menuHost.style.bottom = `${Math.round(window.innerHeight - r.top + 10)}px`;
-    this.menuHost.style.right = `${Math.max(8, Math.round(window.innerWidth - r.right - 60))}px`;
+    this.menuHost.style.right = `${Math.max(8, Math.round(window.innerWidth - r.right - 4))}px`;
   }
 
   private translateItem: HTMLButtonElement | null = null;
+  private langOpen = false;
 
   private syncTranslateItem(doc: Document = document): void {
     if (this.translateItem) this.translateItem.disabled = !sel.composerHasText(doc);
@@ -191,47 +201,68 @@ export class Toolbar {
       this.closeMenu();
       fn();
     };
-    const auto = h('input', {
-      type: 'checkbox',
-      role: 'switch',
-      checked: !!prefs?.auto,
-      onchange: () => this.handlers.onAutoChange(auto.checked),
-    });
-    this.translateItem = h(
-      'button',
-      { class: 'act', role: 'menuitem', onclick: run(() => this.handlers.onTranslateText()) },
-      icon('translate'),
-      h('span', null, t('menu_translateText')),
-      h('span', { class: 'kbd' }, 'Ctrl+Shift+Enter'),
-    );
+    const iconBtn = (name: Parameters<typeof icon>[0], tip: string, onclick: () => void, cls = '') =>
+      h('button', { class: `ic ${cls}`.trim(), 'data-tip': tip, 'aria-label': tip, role: 'menuitem', onclick }, icon(name));
+
+    this.translateItem = iconBtn('translate', t('toolbar_translateText'), run(() => this.handlers.onTranslateText()));
     this.syncTranslateItem();
-    const items: (Node | null)[] = [
-      h(
-        'div',
-        { class: 'top' },
-        logoImg(),
-        h('strong', null, 'EchoLang'),
-        h('button', { class: 'el-icon-btn', title: t('popup_settings'), 'aria-label': t('popup_settings'), onclick: run(() => this.handlers.onOpenSettings()) }, icon('settings')),
-      ),
-      h('button', { class: 'act', role: 'menuitem', onclick: run(() => this.handlers.onRecord()) }, icon('mic'), h('span', null, t('toolbar_record'))),
+
+    const lang = prefs?.targetLang ?? this.defaultLang;
+    const langBtn = h(
+      'button',
+      {
+        class: `ic lang${this.langOpen ? ' open' : ''}`,
+        'data-tip': `${t('chat_targetLang')} ${langName(lang)}`,
+        'aria-label': t('chat_targetLang'),
+        'aria-expanded': String(this.langOpen),
+        onclick: () => {
+          this.langOpen = !this.langOpen;
+          this.renderMenu();
+        },
+      },
+      langTag(lang),
+    );
+    const autoOn = !!prefs?.auto;
+    const autoBtn = iconBtn(
+      'autorenew',
+      `${t('chat_auto')}: ${t(autoOn ? 'common_on' : 'common_off')}`,
+      () => this.handlers.onAutoChange(!autoOn),
+      autoOn ? 'on' : '',
+    );
+    autoBtn.setAttribute('role', 'switch');
+    autoBtn.setAttribute('aria-checked', String(autoOn));
+
+    let expand: HTMLElement | null = null;
+    if (this.langOpen && prefs) {
+      const select = languageSelect(lang, (l) => {
+        this.langOpen = false;
+        this.handlers.onChatLang(l);
+      });
+      expand = h('label', { class: 'expand' }, h('div', { class: 'el-label' }, t('chat_targetLang')), select);
+      requestAnimationFrame(() => {
+        select.focus();
+        try {
+          (select as HTMLSelectElement & { showPicker?: () => void }).showPicker?.();
+        } catch {
+          /* needs a user gesture in some builds; the focused select is enough */
+        }
+      });
+    }
+
+    this.menu.classList.toggle('expanded', !!expand);
+    const icons = h(
+      'div',
+      { class: 'icons' },
+      iconBtn('mic', t('toolbar_record'), run(() => this.handlers.onRecord())),
       this.translateItem,
-      h('div', { class: 'sep' }),
-      prefs &&
-        h(
-          'label',
-          { class: 'item' },
-          h('div', { class: 'el-label' }, t('chat_targetLang')),
-          languageSelect(prefs.targetLang ?? this.defaultLang, (lang) => this.handlers.onChatLang(lang)),
-        ),
-      prefs &&
-        h(
-          'label',
-          { class: 'toggle' },
-          h('span', { class: 'text' }, h('span', null, t('chat_auto')), h('span', { class: 'hint' }, t('chat_autoHint'))),
-          h('span', { class: 'el-switch' }, auto, h('i'), h('b')),
-        ),
-    ];
-    this.menu.replaceChildren(...items.filter((n): n is Node => !!n));
+      h('span', { class: 'div' }),
+      prefs ? langBtn : null,
+      prefs ? autoBtn : null,
+      h('span', { class: 'div' }),
+      iconBtn('settings', t('popup_settings'), run(() => this.handlers.onOpenSettings())),
+    );
+    this.menu.replaceChildren(...[expand, icons].filter((n): n is HTMLElement => !!n));
+    if (!this.menuHost.hidden) this.placeMenu();
   }
 }
 
