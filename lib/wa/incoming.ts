@@ -26,7 +26,10 @@ export interface IncomingDeps {
 const hasLetters = (s: string) => /\p{L}/u.test(s);
 const normalize = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase();
 
-/** Adds translate buttons/cards to incoming messages and auto-translates new ones when enabled. */
+/**
+ * Adds translate cards to incoming messages (auto-translating new ones when enabled) and
+ * "transcribe" cards to the user's own voice notes.
+ */
 export class IncomingTranslator {
   private cache: Record<string, CacheEntry> = {};
   private readonly cards = new Map<string, MessageCard>();
@@ -58,21 +61,28 @@ export class IncomingTranslator {
 
   scan(prefs: ChatPrefs, settings: Settings): void {
     this.settings = settings;
-    const incoming = sel.messages(this.doc).filter(sel.isIncoming);
+    const messages = sel.messages(this.doc);
+    const incoming = messages.filter(sel.isIncoming);
     const settling = Date.now() - this.chatChangedAt < SETTLE_MS;
 
-    for (const msg of incoming) {
+    for (const msg of messages) {
       const id = msg.dataset.id!;
+      const own = !incoming.includes(msg);
       if (settling) this.baseline.add(id);
       const kind = this.kindOf(msg);
-      if (!kind) continue;
+      if (!kind || (own && kind !== 'audio')) continue; // own messages: voice notes only
       const existing = this.cards.get(id);
       if (existing?.isAttachedTo(msg)) continue;
       existing?.host.remove();
-      const card = new MessageCard(msg, kind, {
-        onTranslate: () => this.translate(id, true),
-        onListen: () => void this.listen(id),
-      });
+      const card = new MessageCard(
+        msg,
+        kind,
+        {
+          onTranslate: () => this.translate(id, true),
+          onListen: () => void this.listen(id),
+        },
+        own,
+      );
       this.cards.set(id, card);
       this.renderState(id, card, prefs);
     }
@@ -183,10 +193,12 @@ export class IncomingTranslator {
         to: settings.myLang,
       });
       this.cache[id] = entry;
-      if (chat && r.detectedLang) await this.deps.store.rememberDetectedLang(chat.key, r.detectedLang);
+      const own = !!this.cards.get(id)?.own;
+      // Only the contact's voice tells us their language; and you already know what you said.
+      if (!own && chat && r.detectedLang) await this.deps.store.rememberDetectedLang(chat.key, r.detectedLang);
       const card = this.cards.get(id);
       if (card) this.showEntry(card, entry, true);
-      if (manual && !r.sameLanguage) await this.listen(id);
+      if (manual && !own && !r.sameLanguage) await this.listen(id);
     };
     const task = this.audioQueue.then(async () => {
       await this.ensureDownloaded(id);

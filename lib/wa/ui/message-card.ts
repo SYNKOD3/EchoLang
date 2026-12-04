@@ -6,6 +6,9 @@ import { langName, langTag } from './language-select';
 
 export type CardKind = 'audio' | 'text';
 
+/** Message ids whose translation the user minimized (survives WhatsApp re-rendering the row). */
+const collapsedIds = new Set<string>();
+
 export interface CardHandlers {
   onTranslate(): void;
   onListen(): void;
@@ -28,6 +31,16 @@ const CSS = `
   background: var(--el-panel); color: var(--el-muted); box-shadow: var(--el-shadow); font-size: 12.5px; font-weight: 500; cursor: pointer; }
 button.chip:hover { color: var(--el-green-text); }
 .chip svg { width: 15px; height: 15px; color: var(--el-green); }
+:host(.own) { margin-left: auto; }
+:host(.own) .wrap { display: flex; flex-direction: column; align-items: flex-end; }
+.chip .chev { width: 16px; height: 16px; color: var(--el-muted); margin-right: -4px; }
+.chip .langs { color: var(--el-muted); font-weight: 400; }
+.min { margin-left: auto; width: 24px; height: 24px; margin-right: -4px; border: none; border-radius: 50%; background: transparent; padding: 0;
+  color: var(--el-muted); display: grid; place-items: center; cursor: pointer; }
+.min:hover { background: var(--el-hover); color: var(--el-text); }
+.min svg { width: 18px; height: 18px; }
+.section { margin-top: 6px; }
+.section .lbl { font-size: 11.5px; font-weight: 500; color: var(--el-muted); text-transform: uppercase; letter-spacing: .3px; margin-bottom: 1px; }
 .chip .el-spinner { width: 13px; height: 13px; border-width: 2px; }
 .chip.err { color: var(--el-danger); cursor: default; max-width: 100%; }
 .chip.err svg { color: var(--el-danger); }
@@ -56,11 +69,14 @@ export class MessageCard {
     readonly msg: HTMLElement,
     readonly kind: CardKind,
     private readonly handlers: CardHandlers,
+    /** The user's own (outgoing) message: right-aligned, "Transcribe" instead of "Translate". */
+    readonly own = false,
   ) {
     const { host, root } = createShadowHost('echolang-card', CSS);
     this.host = host;
     this.root = root;
     host.addEventListener('click', (e) => e.stopPropagation()); // don't open WhatsApp's message menu
+    host.classList.toggle('own', own);
     msg.appendChild(host);
     this.align();
   }
@@ -75,7 +91,9 @@ export class MessageCard {
     if (!rowRect.width) return;
     const bubble = this.msg.querySelector<HTMLElement>('[data-testid="msg-container"]');
     if (bubble) {
-      this.host.style.marginLeft = `${Math.max(0, Math.round(bubble.getBoundingClientRect().left - rowRect.left))}px`;
+      const b = bubble.getBoundingClientRect();
+      if (this.own) this.host.style.marginRight = `${Math.max(0, Math.round(rowRect.right - b.right))}px`;
+      else this.host.style.marginLeft = `${Math.max(0, Math.round(b.left - rowRect.left))}px`;
       return;
     }
     for (const el of this.msg.querySelectorAll<HTMLElement>('div')) {
@@ -90,7 +108,7 @@ export class MessageCard {
   private render(...children: (Node | null | false)[]): void {
     this.host.hidden = false;
     this.listenBtn = null;
-    const wrap = h('div', null);
+    const wrap = h('div', { class: 'wrap' });
     for (const c of children) if (c) wrap.appendChild(c);
     // Keep the <style> element (first child) and replace the rest.
     while (this.root.childNodes.length > 1) this.root.lastChild!.remove();
@@ -102,7 +120,7 @@ export class MessageCard {
       h(
         'div',
         { class: `row${this.kind === 'text' ? ' idle-text' : ''}` },
-        h('button', { class: 'chip', onclick: () => this.handlers.onTranslate() }, icon('translate'), t('msg_translate')),
+        h('button', { class: 'chip', onclick: () => this.handlers.onTranslate() }, icon('translate'), t(this.own ? 'msg_transcribe' : 'msg_translate')),
       ),
     );
   }
@@ -127,20 +145,67 @@ export class MessageCard {
     this.host.hidden = true;
   }
 
+  private get id(): string {
+    return this.msg.dataset.id ?? '';
+  }
+
   showResult(r: CardResult): void {
     const langs = r.from ? `${langTag(r.from)} → ${langTag(r.to)}` : `→ ${langTag(r.to)}`;
-    const head = (label: string, extra?: string) =>
-      h('div', { class: 'head' }, icon('translate'), h('span', null, label), extra ? h('span', { class: 'langs' }, `· ${extra}`) : null);
+    const title = r.sameLanguage ? `${t('msg_alreadyIn')} ${langName(r.from ?? r.to)}` : t('msg_translation');
+    const toggleCollapsed = (collapse: boolean) => {
+      if (collapse) collapsedIds.add(this.id);
+      else collapsedIds.delete(this.id);
+      this.showResult(r);
+    };
+
+    if (collapsedIds.has(this.id)) {
+      const chev = icon('expand');
+      chev.classList.add('chev');
+      this.render(
+        h(
+          'button',
+          { class: 'chip', title: t('msg_expand'), 'aria-expanded': 'false', onclick: () => toggleCollapsed(false) },
+          icon('translate'),
+          h('span', null, title),
+          r.sameLanguage ? null : h('span', { class: 'langs' }, langs),
+          chev,
+        ),
+      );
+      return;
+    }
+
+    const head = h(
+      'div',
+      { class: 'head' },
+      icon('translate'),
+      h('span', null, title),
+      r.sameLanguage ? null : h('span', { class: 'langs' }, `· ${langs}`),
+      h('button', { class: 'min', title: t('msg_minimize'), 'aria-label': t('msg_minimize'), onclick: () => toggleCollapsed(true) }, icon('collapse')),
+    );
 
     if (r.sameLanguage) {
+      this.render(h('div', { class: 'bubble' }, head, this.kind === 'audio' ? h('div', { class: 'text' }, r.original) : null));
+      return;
+    }
+
+    const listen =
+      this.kind === 'audio'
+        ? h('button', { class: 'el-link listen', onclick: () => this.handlers.onListen() }, icon('play'), t('msg_listen'))
+        : null;
+
+    // Own voice notes show both versions; for received messages the original is one click away.
+    if (this.own) {
       this.render(
         h(
           'div',
           { class: 'bubble' },
-          head(`${t('msg_alreadyIn')} ${langName(r.from ?? r.to)}`),
-          this.kind === 'audio' ? h('div', { class: 'text' }, r.original) : null,
+          head,
+          h('div', { class: 'section' }, h('div', { class: 'lbl' }, `${t('msg_original')} · ${langTag(r.from)}`), h('div', { class: 'text' }, r.original)),
+          h('div', { class: 'section' }, h('div', { class: 'lbl' }, `${t('msg_translation')} · ${langTag(r.to)}`), h('div', { class: 'text' }, r.translation)),
+          listen ? h('div', { class: 'foot' }, listen) : null,
         ),
       );
+      this.listenBtn = listen;
       return;
     }
 
@@ -153,15 +218,11 @@ export class MessageCard {
         toggle.textContent = t(original.hidden ? 'msg_showOriginal' : 'msg_hideOriginal');
       },
     });
-    const listen =
-      this.kind === 'audio'
-        ? h('button', { class: 'el-link listen', onclick: () => this.handlers.onListen() }, icon('play'), t('msg_listen'))
-        : null;
     this.render(
       h(
         'div',
         { class: 'bubble' },
-        head(t('panel_translation'), langs),
+        head,
         h('div', { class: 'text' }, r.translation),
         h('div', { class: 'foot' }, listen, toggle),
         original,

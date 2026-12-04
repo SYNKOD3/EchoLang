@@ -346,5 +346,20 @@
   },
   "common_off": {
     "message": "desactivado"
+  },
+  "msg_transcribe": {
+    "message": "Transcribir"
+  },
+  "msg_translation": {
+    "message": "Traducción"
+  },
+  "msg_original": {
+    "message": "Original"
+  },
+  "msg_minimize": {
+    "message": "Minimizar"
+  },
+  "msg_expand": {
+    "message": "Mostrar traducción"
   }
 }
