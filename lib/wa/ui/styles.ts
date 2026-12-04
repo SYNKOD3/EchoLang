@@ -131,7 +131,7 @@ select { width: auto; max-width: 230px; padding: 6px 10px; cursor: pointer; font
 .el-toast .el-link { color: #25d366; }
 :host([data-theme="dark"]) .el-toast:not(.error) .el-link { color: #008069; }
 .el-toast.error .el-link { color: #fff; }
-.el-toast .msg { flex: 1; }
+.el-toast .msg { flex: 1; white-space: pre-line; }
 .el-toast > svg { width: 20px; height: 20px; }
 .el-toast .el-link { font-size: 14px; text-transform: uppercase; letter-spacing: .3px; }
 .el-toast .x { width: 30px; height: 30px; color: inherit; opacity: .75; }

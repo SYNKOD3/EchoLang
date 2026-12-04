@@ -340,5 +340,8 @@
   },
   "menu_translateText": {
     "message": "Translate typed text"
+  },
+  "toast_translationCopied": {
+    "message": "Couldn't write into the message box. The translation was copied — select the text and press Ctrl+V:"
   }
 }
