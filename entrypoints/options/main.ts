@@ -38,6 +38,7 @@ async function save(patch: DeepPartial<Settings>): Promise<void> {
 function render(): void {
   $<HTMLSelectElement>('myLang').value = settings.myLang;
   $<HTMLSelectElement>('defaultTargetLang').value = settings.defaultTargetLang;
+  $<HTMLInputElement>('reviewBeforeSend').checked = settings.reviewBeforeSend;
   for (const r of document.querySelectorAll<HTMLInputElement>('input[name=voiceProvider]')) {
     r.checked = r.value === settings.voice.provider;
   }
@@ -278,6 +279,10 @@ async function init(): Promise<void> {
 
   bind('myLang', (v) => ({ myLang: v }));
   bind('defaultTargetLang', (v) => ({ defaultTargetLang: v }));
+  const review = $<HTMLInputElement>('reviewBeforeSend');
+  review.addEventListener('change', () => {
+    pending = pending.then(() => save({ reviewBeforeSend: review.checked }));
+  });
   for (const radio of document.querySelectorAll<HTMLInputElement>('input[name=voiceProvider]')) {
     radio.addEventListener('change', () => {
       pending = pending.then(async () => {

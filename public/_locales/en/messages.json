@@ -322,5 +322,20 @@
   },
   "opt_done": {
     "message": "Done"
+  },
+  "toast_sameLang": {
+    "message": "This chat is already in your language ({lang}). Pick the other person's language to translate."
+  },
+  "chat_pickLang": {
+    "message": "Pick language"
+  },
+  "opt_review": {
+    "message": "Review before sending"
+  },
+  "opt_reviewHint": {
+    "message": "Off: after you stop recording, the translated voice note is sent right away."
+  },
+  "panel_sendNow": {
+    "message": "Send now"
   }
 }

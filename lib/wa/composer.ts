@@ -1,8 +1,10 @@
 import { t } from '../i18n';
+import { sameLanguage } from '../languages';
 import type { Client } from '../messages';
 import { DEFAULT_CHAT_PREFS, type Store } from '../storage';
 import type { ActiveChat } from './chat';
 import { sel } from './selectors';
+import { langName } from './ui/language-select';
 import { reportError } from './ui/report';
 import { showToast } from './ui/toast';
 
@@ -10,6 +12,8 @@ export interface ComposerDeps {
   store: Store;
   client: Client;
   getChat(): ActiveChat | null;
+  /** Opens the chat language menu (used when the chat is already in the user's language). */
+  pickLanguage?(): void;
   doc?: Document;
 }
 
@@ -30,7 +34,17 @@ export async function translateComposer(deps: ComposerDeps): Promise<void> {
       chat ? deps.store.getChatPrefs(chat.key) : Promise.resolve(DEFAULT_CHAT_PREFS),
     ]);
     const to = prefs.targetLang ?? settings.defaultTargetLang;
+    const sameLang = () => {
+      progress.close();
+      showToast(t('toast_sameLang').replace('{lang}', langName(to)), {
+        durationMs: 10_000,
+        action: deps.pickLanguage && { label: t('chat_pickLang'), run: deps.pickLanguage },
+      });
+    };
+    // Translating into the user's own language would hand the same text back.
+    if (sameLanguage(to, settings.myLang)) return sameLang();
     const { translation } = await deps.client.call({ type: 'text/translate', text: original, to });
+    if (translation.trim() === original) return sameLang();
     progress.close();
     replaceText(composer, translation);
     showToast(t('toast_textTranslated'), {

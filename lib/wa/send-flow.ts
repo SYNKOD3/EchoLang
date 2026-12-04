@@ -31,11 +31,13 @@ interface Draft {
   audioUrl: string | null;
   /** Text the current mp3 was synthesized from. */
   synthText: string | null;
+  /** Stop at the review panel instead of sending as soon as the voice is ready. */
+  review: boolean;
 }
 
 class Stale extends Error {}
 
-/** Record → transcribe + translate → synthesize → review/edit → send as a WhatsApp voice note. */
+/** Record → transcribe + translate → synthesize → (optional review/edit) → send as a WhatsApp voice note. */
 export class SendFlow {
   private readonly panel: ReviewPanel;
   private recording: Recording | null = null;
@@ -102,6 +104,7 @@ export class SendFlow {
       mp3: null,
       audioUrl: null,
       synthText: null,
+      review: settings.reviewBeforeSend,
     };
     try {
       const rec = await startRecording(MAX_RECORDING_MS, () => void this.stop());
@@ -110,7 +113,7 @@ export class SendFlow {
         return;
       }
       this.setRecording(rec);
-      this.panel.showRecording(rec);
+      this.panel.showRecording(rec, { direct: !this.draft.review });
     } catch {
       this.panel.showError(t('err_micDenied'));
     }
@@ -135,8 +138,11 @@ export class SendFlow {
       draft.transcript = r.transcript;
       draft.detectedLang = r.detectedLang;
       draft.translation = r.translation;
+      // Nothing intelligible: let the user see what was heard instead of sending silence.
+      if (!draft.translation.trim()) return this.showReview();
       await this.synthesize(gen, draft.translation);
-      this.showReview();
+      if (draft.review) this.showReview();
+      else await this.deliver(gen, draft, draft.translation);
     });
   }
 
@@ -181,24 +187,27 @@ export class SendFlow {
     if (!draft || !text) return;
     const gen = ++this.generation;
     draft.translation = text;
-    await this.run(gen, () => void this.send(text), async () => {
-      if (draft.synthText !== text || !draft.mp3) await this.synthesize(gen, text);
-      const mp3 = draft.mp3!;
-      this.panel.showSending(0, 0);
-      let result;
-      try {
-        result = await sendVoiceNote(mp3, { channel: this.deps.channel }, (elapsed, total) => {
-          if (gen === this.generation) this.panel.showSending(elapsed, total);
-        });
-      } catch {
-        this.guard(gen);
-        this.panel.showError(t('err_sendFailed'), { downloadUrl: draft.audioUrl ?? undefined, retry: () => void this.send(text) });
-        return;
-      }
+    await this.run(gen, () => void this.send(text), () => this.deliver(gen, draft, text));
+  }
+
+  /** Synthesizes if needed and plays the note into WhatsApp's recorder. */
+  private async deliver(gen: number, draft: Draft, text: string): Promise<void> {
+    if (draft.synthText !== text || !draft.mp3) await this.synthesize(gen, text);
+    const mp3 = draft.mp3!;
+    this.panel.showSending(0, 0);
+    let result;
+    try {
+      result = await sendVoiceNote(mp3, { channel: this.deps.channel }, (elapsed, total) => {
+        if (gen === this.generation) this.panel.showSending(elapsed, total);
+      });
+    } catch {
       this.guard(gen);
-      if (result === 'file') showToast(t('toast_sentAsFile'), { kind: 'info' });
-      this.close();
-    });
+      this.panel.showError(t('err_sendFailed'), { downloadUrl: draft.audioUrl ?? undefined, retry: () => void this.send(text) });
+      return;
+    }
+    this.guard(gen);
+    if (result === 'file') showToast(t('toast_sentAsFile'), { kind: 'info' });
+    this.close();
   }
 
   private async synthesize(gen: number, text: string): Promise<void> {

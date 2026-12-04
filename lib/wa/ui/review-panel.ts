@@ -66,8 +66,10 @@ const CSS = `
 .dur { font-size: 11px; color: var(--el-muted); font-variant-numeric: tabular-nums; min-width: 30px; text-align: right; }
 
 .bar { display: flex; align-items: center; gap: 8px; padding: 10px 12px; }
-.bar select { margin-right: auto; }
-.bar .lang { display: flex; align-items: center; gap: 6px; color: var(--el-muted); font-size: 13px; margin-right: auto; min-width: 0; }
+.bar .lang { display: flex; align-items: center; gap: 6px; color: var(--el-muted); font-size: 13px; flex: 1 1 auto; min-width: 0; }
+.bar .lang svg { width: 20px; height: 20px; flex: none; }
+.bar .lang select { flex: 0 1 auto; min-width: 0; max-width: 170px; }
+.bar .el-btn { flex: none; padding: 7px 12px; }
 .fab { width: 44px; height: 44px; border-radius: 50%; border: none; padding: 0; background: var(--el-green); color: var(--el-on-green);
   display: grid; place-items: center; cursor: pointer; flex: none; box-shadow: 0 1px 3px rgba(11,20,26,.25); transition: transform .08s, filter .15s; }
 .fab:hover { filter: brightness(1.07); }
@@ -156,7 +158,9 @@ export class ReviewPanel {
     this.audio = null;
   }
 
-  showRecording(rec: { startedAt: number; level(): number }): void {
+  /** `direct`: stopping sends right away (no review), so the button shows "send". */
+  showRecording(rec: { startedAt: number; level(): number }, opts: { direct?: boolean } = {}): void {
+    const stopLabel = t(opts.direct ? 'panel_sendNow' : 'panel_stop');
     const timer = h('span', { class: 'timer' }, '0:00');
     const live = h('div', { class: 'live', 'aria-hidden': 'true' });
     const bars = Array.from({ length: REC_BARS }, () => live.appendChild(h('i')));
@@ -169,7 +173,11 @@ export class ReviewPanel {
         h('span', { class: 'dot' }),
         timer,
         live,
-        h('button', { class: 'fab', title: t('panel_stop'), 'aria-label': t('panel_stop'), onclick: () => this.handlers.onStop() }, icon('check')),
+        h(
+          'button',
+          { class: `fab${opts.direct ? ' send' : ''}`, title: stopLabel, 'aria-label': stopLabel, onclick: () => this.handlers.onStop() },
+          icon(opts.direct ? 'send' : 'check'),
+        ),
       ),
     );
     let lastSample = 0;

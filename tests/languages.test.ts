@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LANGUAGES, findLanguage, normalizeLang } from '../lib/languages';
+import { LANGUAGES, findLanguage, normalizeLang, sameLanguage } from '../lib/languages';
 
 describe('normalizeLang', () => {
   it.each([
@@ -30,5 +30,13 @@ describe('LANGUAGES', () => {
     const codes = LANGUAGES.map((l) => l.code);
     expect(new Set(codes).size).toBe(codes.length);
     expect(findLanguage('ja')?.native).toBe('日本語');
+  });
+});
+
+describe('sameLanguage', () => {
+  it('compares base languages', () => {
+    expect(sameLanguage('pt', 'pt-BR')).toBe(true);
+    expect(sameLanguage('pt-BR', 'en')).toBe(false);
+    expect(sameLanguage(null, 'en')).toBe(false);
   });
 });

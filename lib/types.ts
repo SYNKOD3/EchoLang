@@ -9,6 +9,8 @@ export type TranslateProviderId = 'gemini' | 'openai' | 'anthropic' | 'local' | 
 export interface Settings {
   myLang: LangCode;
   defaultTargetLang: LangCode;
+  /** Show the transcript/translation for editing before a voice note is sent. Off: send right away. */
+  reviewBeforeSend: boolean;
   voice: {
     provider: VoiceProviderId;
     elevenlabs: { apiKey: string };

@@ -161,6 +161,11 @@ export class Toolbar {
     btn.replaceChildren(icon(this.recording ? 'stop' : translate ? 'translate' : 'mic'));
   }
 
+  /** Opens the chat language menu. */
+  openPopover(): void {
+    if (this.popHost.hidden) this.togglePopover();
+  }
+
   private togglePopover(): void {
     if (this.popHost.hidden) {
       this.renderPopover();

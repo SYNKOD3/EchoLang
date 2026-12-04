@@ -39,6 +39,7 @@ export function defaultSettings(myLang: LangCode): Settings {
   return {
     myLang,
     defaultTargetLang: myLang === 'en' ? 'es' : 'en',
+    reviewBeforeSend: false,
     voice: {
       provider: 'elevenlabs',
       elevenlabs: { apiKey: '' },

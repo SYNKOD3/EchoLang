@@ -25,7 +25,8 @@ export default defineContentScript({
     let chat: ActiveChat | null = null;
     let prefs: ChatPrefs = DEFAULT_CHAT_PREFS;
 
-    const runComposer = () => void translateComposer({ store, client, getChat: () => chat });
+    const runComposer = () =>
+      void translateComposer({ store, client, getChat: () => chat, pickLanguage: () => toolbar.openPopover() });
 
     const toolbar = new Toolbar({
       onRecord: () => flow.toggle(),

@@ -322,5 +322,20 @@
   },
   "opt_done": {
     "message": "Listo"
+  },
+  "toast_sameLang": {
+    "message": "Este chat ya está en tu idioma ({lang}). Elige el idioma de la otra persona para traducir."
+  },
+  "chat_pickLang": {
+    "message": "Elegir idioma"
+  },
+  "opt_review": {
+    "message": "Revisar antes de enviar"
+  },
+  "opt_reviewHint": {
+    "message": "Desactivado: al detener la grabación, el audio traducido se envía al instante."
+  },
+  "panel_sendNow": {
+    "message": "Enviar ahora"
   }
 }

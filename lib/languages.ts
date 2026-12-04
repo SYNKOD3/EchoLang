@@ -88,3 +88,9 @@ export function normalizeLang(raw: string | null | undefined): LangCode | null {
 export function browserLang(): LangCode {
   return normalizeLang(globalThis.navigator?.language) ?? 'en';
 }
+
+/** Same base language ("pt" and "pt-BR" match). */
+export function sameLanguage(a: LangCode | null | undefined, b: LangCode | null | undefined): boolean {
+  const base = (c: LangCode | null | undefined) => (c ?? '').split('-')[0].toLowerCase();
+  return !!a && !!b && base(a) === base(b);
+}
