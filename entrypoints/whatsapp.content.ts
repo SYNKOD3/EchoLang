@@ -9,6 +9,7 @@ import { IncomingTranslator } from '../lib/wa/incoming';
 import { PageChannel } from '../lib/wa/page-channel';
 import { sel } from '../lib/wa/selectors';
 import { SendFlow } from '../lib/wa/send-flow';
+import { syncTheme } from '../lib/wa/ui/theme';
 import { Toolbar } from '../lib/wa/ui/toolbar';
 
 const TICK_MIN_INTERVAL_MS = 150;
@@ -93,6 +94,7 @@ export default defineContentScript({
           chat = next; // same chat, the jid became known once messages rendered
           await loadPrefs();
         }
+        syncTheme();
         toolbar.update();
         flow.position();
         if (chat) incoming.scan(prefs, settings);

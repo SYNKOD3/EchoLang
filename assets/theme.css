@@ -1,0 +1,106 @@
+/* WhatsApp-native design tokens for EchoLang's extension pages (options, popup). */
+:root {
+  --font: "Segoe UI", "Helvetica Neue", Helvetica, "Lucida Grande", Arial, Ubuntu, Cantarell, "Fira Sans", sans-serif;
+  --wallpaper: #efeae2;
+  --doodle: rgba(84, 101, 111, 0.09);
+  --panel: #ffffff;
+  --panel-2: #f7f8fa;
+  --input: #f0f2f5;
+  --hover: #f5f6f6;
+  --border: #e9edef;
+  --text: #111b21;
+  --muted: #667781;
+  --icon: #54656f;
+  --green: #1daa61;
+  --green-dark: #008069;
+  --on-green: #ffffff;
+  --green-tint: rgba(29, 170, 97, 0.12);
+  --bubble-out: #d9fdd3;
+  --danger: #ea0038;
+  --warn-bg: #fff6d6;
+  --warn-border: #f5dd8a;
+  --warn-text: #5a4600;
+  --shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+  --shadow-pop: 0 2px 5px 0 rgba(11, 20, 26, 0.26), 0 2px 10px 0 rgba(11, 20, 26, 0.16);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --wallpaper: #0b0c0c;
+    --doodle: rgba(255, 255, 255, 0.035);
+    --panel: #1d1f1f;
+    --panel-2: #242626;
+    --input: #2e2f2f;
+    --hover: #2a2c2c;
+    --border: #2e2f2f;
+    --text: #fafafa;
+    --muted: #a5a5a5;
+    --icon: #c7c7c7;
+    --green: #21c063;
+    --green-dark: #21c063;
+    --on-green: #0a0a0a;
+    --green-tint: rgba(33, 192, 99, 0.14);
+    --bubble-out: #144d37;
+    --danger: #f15c6d;
+    --warn-bg: #2b2616;
+    --warn-border: #4d4220;
+    --warn-text: #f5d77a;
+    --shadow: 0 1px 0.5px rgba(0, 0, 0, 0.35);
+    --shadow-pop: 0 2px 5px rgba(0, 0, 0, 0.5), 0 4px 16px rgba(0, 0, 0, 0.4);
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--wallpaper); }
+body { margin: 0; color: var(--text); font: 14.2px/1.45 var(--font); -webkit-font-smoothing: antialiased; }
+
+/* Chat-wallpaper doodles: talk, sound, travel. */
+.wallpaper {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-color: var(--wallpaper);
+  -webkit-mask: none;
+}
+.wallpaper::before {
+  content: ""; position: absolute; inset: 0; background-color: var(--doodle);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 30h34a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8H36l-10 8v-8h-6a8 8 0 0 1-8-8V38a8 8 0 0 1 8-8z'/%3E%3Cpath d='M118 22a9 9 0 0 1 9 9v14a9 9 0 0 1-18 0V31a9 9 0 0 1 9-9zM104 45a14 14 0 0 0 28 0M118 59v8'/%3E%3Ccircle cx='182' cy='44' r='18'/%3E%3Cpath d='M164 44h36M182 26c-8 10-8 26 0 36M182 26c8 10 8 26 0 36'/%3E%3Cpath d='M18 128v12M28 120v28M38 126v16M48 116v36M58 124v20M68 130v8'/%3E%3Cpath d='M112 112l8 18 18 8-18 8-8 18-8-18-18-8 18-8z'/%3E%3Cpath d='M160 118h44l-8 30h-28zM170 118v-6a12 12 0 0 1 24 0v6'/%3E%3Cpath d='M40 190a12 12 0 1 1 24 0c0 9-12 18-12 18s-12-9-12-18z'/%3E%3Ccircle cx='52' cy='190' r='4'/%3E%3Cpath d='M100 182h30M100 192h22M96 176h40v30H96z'/%3E%3Cpath d='M168 200c10-14 30-14 40 0M176 192c6-8 18-8 24 0M188 184h0'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 30h34a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8H36l-10 8v-8h-6a8 8 0 0 1-8-8V38a8 8 0 0 1 8-8z'/%3E%3Cpath d='M118 22a9 9 0 0 1 9 9v14a9 9 0 0 1-18 0V31a9 9 0 0 1 9-9zM104 45a14 14 0 0 0 28 0M118 59v8'/%3E%3Ccircle cx='182' cy='44' r='18'/%3E%3Cpath d='M164 44h36M182 26c-8 10-8 26 0 36M182 26c8 10 8 26 0 36'/%3E%3Cpath d='M18 128v12M28 120v28M38 126v16M48 116v36M58 124v20M68 130v8'/%3E%3Cpath d='M112 112l8 18 18 8-18 8-8 18-8-18-18-8 18-8z'/%3E%3Cpath d='M160 118h44l-8 30h-28zM170 118v-6a12 12 0 0 1 24 0v6'/%3E%3Cpath d='M40 190a12 12 0 1 1 24 0c0 9-12 18-12 18s-12-9-12-18z'/%3E%3Ccircle cx='52' cy='190' r='4'/%3E%3Cpath d='M100 182h30M100 192h22M96 176h40v30H96z'/%3E%3Cpath d='M168 200c10-14 30-14 40 0M176 192c6-8 18-8 24 0M188 184h0'/%3E%3C/svg%3E");
+  -webkit-mask-size: 220px; mask-size: 220px;
+}
+
+/* Inputs: WhatsApp filled fields with a green focus underline. */
+input[type="text"], input[type="url"], input[type="password"], select, textarea {
+  width: 100%; font: inherit; color: var(--text); background: var(--input);
+  border: none; border-radius: 8px; padding: 9px 12px; outline: none;
+  box-shadow: inset 0 -2px 0 transparent; transition: box-shadow .15s;
+}
+input:focus, select:focus, textarea:focus { box-shadow: inset 0 -2px 0 var(--green); }
+input::placeholder { color: var(--muted); opacity: .8; }
+select {
+  appearance: none; padding-right: 34px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%238696a0'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 8px center; background-size: 22px;
+}
+
+/* Buttons: pills. Primary = green, secondary = outlined. */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font: inherit; font-weight: 500; border-radius: 24px; padding: 8px 18px; cursor: pointer;
+  border: 1px solid var(--border); background: transparent; color: var(--green-dark);
+  transition: background .15s, border-color .15s, transform .05s;
+}
+.btn:hover { background: var(--green-tint); border-color: transparent; }
+.btn:active { transform: scale(.98); }
+.btn:disabled { opacity: .45; cursor: default; background: transparent; }
+.btn.primary { background: var(--green); border-color: var(--green); color: var(--on-green); }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn.danger { color: var(--danger); }
+.btn.danger:hover { background: color-mix(in srgb, var(--danger) 10%, transparent); }
+.btn svg { width: 18px; height: 18px; fill: currentColor; }
+
+.result { font-size: 13.5px; }
+.result.ok { color: var(--green-dark); }
+.result.fail { color: var(--danger); }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }

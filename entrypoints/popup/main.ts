@@ -5,20 +5,14 @@ import { providerName } from '../../lib/providers/names';
 import { store } from '../../lib/runtime';
 import type { ProviderStatus } from '../../lib/types';
 
-function renderStatus(el: HTMLElement, configured: boolean, providerId: string, status?: ProviderStatus): void {
+function renderStatus(id: 'voice' | 'translate', configured: boolean, providerId: string, status?: ProviderStatus): void {
+  const sub = document.getElementById(`${id}Status`)!;
+  const dot = document.getElementById(`${id}Dot`)!;
   const name = providerName(providerId);
-  el.className = '';
-  if (!configured) {
-    el.textContent = `— ${t('common_notConfigured')}`;
-  } else if (status && !status.ok) {
-    el.textContent = `✗ ${name}`;
-    el.className = 'fail';
-  } else if (status?.ok) {
-    el.textContent = `✓ ${name}`;
-    el.className = 'ok';
-  } else {
-    el.textContent = name;
-  }
+  const state = !configured ? 'off' : status ? (status.ok ? 'ok' : 'fail') : 'unknown';
+  sub.textContent = !configured ? t('common_notConfigured') : state === 'ok' ? `${name} · ${t('common_ok')}` : name;
+  sub.className = `sub${state === 'fail' ? ' fail' : ''}`;
+  dot.className = `dot${state === 'ok' ? ' ok' : state === 'fail' ? ' fail' : ''}`;
 }
 
 async function openWhatsApp(): Promise<void> {
@@ -38,14 +32,14 @@ async function init(): Promise<void> {
 
   const v = settings.voice;
   renderStatus(
-    document.getElementById('voiceStatus')!,
+    'voice',
     v.provider === 'voicestudio' ? !!v.voicestudio.baseUrl : !!v.elevenlabs.apiKey,
     v.provider,
     status.voice,
   );
   const tr = settings.translate;
   renderStatus(
-    document.getElementById('translateStatus')!,
+    'translate',
     tr.provider === 'local'
       ? !!(tr.local.baseUrl && tr.local.model)
       : tr.provider === 'proxy'

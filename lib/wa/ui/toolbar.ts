@@ -5,6 +5,7 @@ import { sel } from '../selectors';
 import { createShadowHost, h } from './dom';
 import { icon } from './icons';
 import { langTag, languageSelect } from './language-select';
+import { applyTheme } from './theme';
 
 export interface ToolbarHandlers {
   onRecord(): void;
@@ -15,23 +16,36 @@ export interface ToolbarHandlers {
 
 /** Inline in WhatsApp's composer row, styled like its native icons. */
 const CSS = `
-:host { display: flex; align-items: center; flex: none; align-self: center; margin: 0 2px; --el-icon: #54656f; }
-:host-context(.dark) { --el-icon: #aebac1; }
+:host { display: flex; align-items: center; gap: 2px; flex: none; align-self: center; margin: 0 2px; }
 .b { width: 40px; height: 40px; border: none; border-radius: 50%; background: transparent; color: var(--el-icon);
-  display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; position: relative; }
-.b:hover { background: rgba(134, 150, 160, .15); }
-.b svg { width: 24px; height: 24px; fill: currentColor; }
-.lang { width: auto; min-width: 36px; padding: 0 7px; border-radius: 20px; font-size: 13px; font-weight: 700; letter-spacing: .4px; }
-.lang.auto { color: var(--el-accent); }
-.rec::after { content: ''; position: absolute; top: 9px; right: 9px; width: 7px; height: 7px; border-radius: 50%; background: var(--el-accent); }
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; position: relative;
+  transition: background .15s, color .15s; }
+.b:hover { background: var(--el-hover); }
+.b svg { width: 24px; height: 24px; }
+.lang { width: auto; height: 28px; min-width: 34px; padding: 0 8px; border-radius: 14px; font-size: 12px; font-weight: 700;
+  letter-spacing: .5px; box-shadow: inset 0 0 0 1.5px currentColor; margin: 0 4px; }
+.lang.auto { color: var(--el-green-text); background: var(--el-green-tint); box-shadow: none; }
+.lang.auto::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--el-green); margin-right: 5px; }
+.rec::after { content: ''; position: absolute; top: 8px; right: 7px; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--el-green); box-shadow: 0 0 0 2px var(--el-panel); }
 .rec.recording { color: #fff; background: var(--el-rec); animation: el-pulse 1.2s ease-in-out infinite; }
 .rec.recording::after { display: none; }
 `;
 
+/** WhatsApp dropdown menu. */
 const POPOVER_CSS = `
 :host { position: fixed; z-index: 1000; }
-.pop { width: 290px; }
-.hint { font-size: 12px; margin: 6px 0 0 24px; }
+.pop { width: 300px; padding: 6px 0 8px; animation: el-in .14s ease-out; }
+.title { display: flex; align-items: center; gap: 10px; padding: 10px 16px 6px; font-size: 14.5px; font-weight: 500; }
+.title svg { width: 20px; height: 20px; color: var(--el-green); }
+.item { padding: 8px 16px; }
+.item .el-label { margin: 0 0 6px; }
+.item select { width: 100%; max-width: none; }
+.toggle { display: flex; align-items: flex-start; gap: 14px; padding: 10px 16px; cursor: pointer; }
+.toggle:hover { background: var(--el-hover); }
+.toggle .text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.toggle .hint { font-size: 12.5px; color: var(--el-muted); }
+.sep { height: 1px; background: var(--el-border); margin: 6px 0; }
 `;
 
 export class Toolbar {
@@ -105,6 +119,7 @@ export class Toolbar {
     if (this.popHost.hidden) {
       this.renderPopover();
       if (!this.popHost.isConnected) document.body.appendChild(this.popHost);
+      applyTheme(this.popHost);
       this.popHost.hidden = false;
       this.placePopover();
     } else this.closePopover();
@@ -124,12 +139,22 @@ export class Toolbar {
   private renderPopover(): void {
     const prefs = this.prefs;
     if (!prefs) return;
-    const auto = h('input', { type: 'checkbox', checked: prefs.auto, onchange: () => this.handlers.onAutoChange(auto.checked) });
+    const auto = h('input', { type: 'checkbox', role: 'switch', checked: prefs.auto, onchange: () => this.handlers.onAutoChange(auto.checked) });
     this.popover.replaceChildren(
-      h('div', { class: 'el-label' }, t('chat_targetLang')),
-      languageSelect(prefs.targetLang ?? this.defaultLang, (lang) => this.handlers.onChatLang(lang)),
-      h('label', { class: 'el-check' }, auto, h('span', null, t('chat_auto'))),
-      h('div', { class: 'hint el-muted' }, t('chat_autoHint')),
+      h('div', { class: 'title' }, icon('translate'), t('toolbar_chatSettings')),
+      h(
+        'label',
+        { class: 'item' },
+        h('div', { class: 'el-label' }, t('chat_targetLang')),
+        languageSelect(prefs.targetLang ?? this.defaultLang, (lang) => this.handlers.onChatLang(lang)),
+      ),
+      h('div', { class: 'sep' }),
+      h(
+        'label',
+        { class: 'toggle' },
+        h('span', { class: 'text' }, h('span', null, t('chat_auto')), h('span', { class: 'hint' }, t('chat_autoHint'))),
+        h('span', { class: 'el-switch' }, auto, h('i'), h('b')),
+      ),
     );
   }
 }

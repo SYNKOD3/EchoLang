@@ -1,5 +1,6 @@
 import { stopKeyPropagation } from '../dom-utils';
 import { BASE_CSS } from './styles';
+import { applyTheme } from './theme';
 
 type Child = Node | string | number | null | undefined | false;
 type AttrValue = string | number | boolean | null | undefined | ((e: Event) => void);
@@ -38,6 +39,7 @@ export interface ShadowHost {
 export function createShadowHost(tag: string, css = ''): ShadowHost {
   const host = document.createElement(tag);
   host.setAttribute('data-echolang', '');
+  applyTheme(host);
   const root = host.attachShadow({ mode: 'open' });
   const style = document.createElement('style');
   style.textContent = BASE_CSS + css;

@@ -19,13 +19,31 @@ export interface CardResult {
   sameLanguage: boolean;
 }
 
+/** Sits right under the message: a reaction-like chip, then a bubble shaped like WhatsApp's own. */
 const CSS = `
-:host { display: block; margin: 2px 0 6px; max-width: min(520px, 75%); }
-.idle-text { opacity: 0; transition: opacity .15s; }
-:host-context([data-id]:hover) .idle-text, .idle-text:focus-within { opacity: 1; }
-.row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12.5px; }
-.original { margin-top: 6px; color: var(--el-muted); font-style: italic; white-space: pre-wrap; }
-.listen.playing { color: var(--el-accent); border-color: var(--el-accent); }
+:host { display: block; margin: -2px 0 8px; max-width: min(520px, 75%); }
+.idle-text { opacity: 0; transform: translateY(-2px); transition: opacity .15s, transform .15s; }
+:host-context([data-id]:hover) .idle-text, .idle-text:focus-within { opacity: 1; transform: none; }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px 0 8px; border-radius: 13px; border: none;
+  background: var(--el-panel); color: var(--el-muted); box-shadow: var(--el-shadow); font-size: 12.5px; font-weight: 500; cursor: pointer; }
+button.chip:hover { color: var(--el-green-text); }
+.chip svg { width: 15px; height: 15px; color: var(--el-green); }
+.chip .el-spinner { width: 13px; height: 13px; border-width: 2px; }
+.chip.err { color: var(--el-danger); cursor: default; max-width: 100%; }
+.chip.err svg { color: var(--el-danger); }
+.chip.err span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip .el-link { font-size: 12.5px; margin-left: 4px; }
+
+.bubble { position: relative; display: inline-block; max-width: 100%; padding: 6px 9px 7px; border-radius: 7.5px;
+  background: var(--el-bubble-in); box-shadow: var(--el-shadow); animation: el-in .16s ease-out; }
+.head { display: flex; align-items: center; gap: 6px; font-size: 12.8px; font-weight: 500; color: var(--el-green-text); margin-bottom: 2px; }
+.head svg { width: 14px; height: 14px; }
+.head .langs { color: var(--el-muted); font-weight: 400; }
+.text { white-space: pre-wrap; word-break: break-word; font-size: 14.2px; color: var(--el-text); }
+.foot { display: flex; align-items: center; gap: 14px; margin-top: 5px; }
+.listen.playing { color: var(--el-danger); }
+.quote { margin-top: 6px; padding: 5px 8px 6px 10px; border-radius: 6px; border-left: 4px solid var(--el-green); background: var(--el-hover);
+  color: var(--el-muted); font-size: 13.2px; white-space: pre-wrap; word-break: break-word; }
 `;
 
 /** Translation UI attached under an incoming message. */
@@ -79,22 +97,23 @@ export class MessageCard {
       h(
         'div',
         { class: `row${this.kind === 'text' ? ' idle-text' : ''}` },
-        h('button', { class: 'el-pill', onclick: () => this.handlers.onTranslate() }, icon('translate'), t('msg_translate')),
+        h('button', { class: 'chip', onclick: () => this.handlers.onTranslate() }, icon('translate'), t('msg_translate')),
       ),
     );
   }
 
   showLoading(stageKey: string): void {
-    this.render(h('div', { class: 'row el-muted' }, h('span', { class: 'el-spinner' }), t(stageKey)));
+    this.render(h('span', { class: 'chip', role: 'status' }, h('span', { class: 'el-spinner' }), t(stageKey)));
   }
 
   showError(message: string, retry: () => void): void {
     this.render(
       h(
         'div',
-        { class: 'row' },
-        h('span', { class: 'el-error' }, message),
-        h('button', { class: 'el-pill', onclick: retry }, t('common_retry')),
+        { class: 'chip err', role: 'alert', title: message },
+        icon('alert'),
+        h('span', null, message),
+        h('button', { class: 'el-link', onclick: retry }, t('common_retry')),
       ),
     );
   }
@@ -104,8 +123,23 @@ export class MessageCard {
   }
 
   showResult(r: CardResult): void {
-    const tag = r.from ? `${langTag(r.from)} → ${langTag(r.to)}` : `→ ${langTag(r.to)}`;
-    const original = h('div', { class: 'original', hidden: true }, r.original);
+    const langs = r.from ? `${langTag(r.from)} → ${langTag(r.to)}` : `→ ${langTag(r.to)}`;
+    const head = (label: string, extra?: string) =>
+      h('div', { class: 'head' }, icon('translate'), h('span', null, label), extra ? h('span', { class: 'langs' }, `· ${extra}`) : null);
+
+    if (r.sameLanguage) {
+      this.render(
+        h(
+          'div',
+          { class: 'bubble' },
+          head(`${t('msg_alreadyIn')} ${langName(r.from ?? r.to)}`),
+          this.kind === 'audio' ? h('div', { class: 'text' }, r.original) : null,
+        ),
+      );
+      return;
+    }
+
+    const original = h('div', { class: 'quote', hidden: true }, r.original);
     const toggle = h('button', {
       class: 'el-link',
       textContent: t('msg_showOriginal'),
@@ -116,22 +150,15 @@ export class MessageCard {
     });
     const listen =
       this.kind === 'audio'
-        ? h('button', { class: 'el-pill listen', onclick: () => this.handlers.onListen() }, icon('play'), t('msg_listen'))
+        ? h('button', { class: 'el-link listen', onclick: () => this.handlers.onListen() }, icon('play'), t('msg_listen'))
         : null;
-
-    if (r.sameLanguage) {
-      this.render(
-        h('div', { class: 'el-card' }, h('div', { class: 'row' }, h('span', { class: 'el-tag' }, `${t('msg_alreadyIn')} ${langName(r.from ?? r.to)}`)), this.kind === 'audio' ? r.original : null),
-      );
-      return;
-    }
     this.render(
       h(
         'div',
-        { class: 'el-card' },
-        h('div', { class: 'el-tag' }, tag),
-        h('div', null, r.translation),
-        h('div', { class: 'row', style: 'margin-top:6px' }, listen, toggle),
+        { class: 'bubble' },
+        head(t('panel_translation'), langs),
+        h('div', { class: 'text' }, r.translation),
+        h('div', { class: 'foot' }, listen, toggle),
         original,
       ),
     );
@@ -139,6 +166,9 @@ export class MessageCard {
   }
 
   setListening(on: boolean): void {
-    this.listenBtn?.classList.toggle('playing', on);
+    const btn = this.listenBtn;
+    if (!btn) return;
+    btn.classList.toggle('playing', on);
+    btn.replaceChildren(icon(on ? 'stop' : 'play'), t('msg_listen'));
   }
 }

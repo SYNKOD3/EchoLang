@@ -1,4 +1,6 @@
 import { createShadowHost, h, type ShadowHost } from './dom';
+import { icon } from './icons';
+import { applyTheme } from './theme';
 
 export interface ToastOptions {
   kind?: 'info' | 'error' | 'success';
@@ -7,7 +9,7 @@ export interface ToastOptions {
 }
 
 const CSS = `
-.stack { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 2147483000;
+.stack { position: fixed; left: 50%; bottom: 88px; transform: translateX(-50%); z-index: 2147483000;
   display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
 `;
 
@@ -21,6 +23,7 @@ function getStack(): HTMLElement {
     document.body.appendChild(shadow.host);
     container = { shadow, stack };
   }
+  applyTheme(container.shadow.host);
   return container.stack;
 }
 
@@ -32,7 +35,8 @@ export function showToast(message: string, opts: ToastOptions = {}): { close(): 
   const el = h(
     'div',
     { class: `el-toast ${opts.kind ?? 'info'}`, role: opts.kind === 'error' ? 'alert' : 'status' },
-    h('span', null, message),
+    opts.kind === 'error' ? icon('alert') : opts.kind === 'success' ? icon('check') : null,
+    h('span', { class: 'msg' }, message),
     opts.action &&
       h('button', {
         class: 'el-link',
@@ -42,7 +46,7 @@ export function showToast(message: string, opts: ToastOptions = {}): { close(): 
           close();
         },
       }),
-    h('button', { class: 'el-link', textContent: '×', 'aria-label': 'Close', onclick: close }),
+    h('button', { class: 'el-icon-btn x', 'aria-label': 'Close', onclick: close }, icon('close')),
   );
   getStack().appendChild(el);
   const timer = setTimeout(close, opts.durationMs ?? 5000);
