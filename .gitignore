@@ -1,0 +1,5 @@
+node_modules/
+.output/
+.wxt/
+keys/private-key.pem
+*.log
