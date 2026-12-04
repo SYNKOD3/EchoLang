@@ -13,77 +13,87 @@ export interface ToolbarHandlers {
   onAutoChange(auto: boolean): void;
 }
 
+/** Inline in WhatsApp's composer row, styled like its native icons. */
 const CSS = `
-.bar { display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 22px;
-  background: var(--el-bg); border: 1px solid var(--el-border); box-shadow: var(--el-shadow); position: relative; }
-.lang { width: auto; padding: 0 10px; border-radius: 18px; gap: 4px; font-size: 12px; font-weight: 600; }
-.lang svg { width: 18px; height: 18px; }
+:host { display: flex; align-items: center; flex: none; align-self: center; margin: 0 2px; --el-icon: #54656f; }
+:host-context(.dark) { --el-icon: #aebac1; }
+.b { width: 40px; height: 40px; border: none; border-radius: 50%; background: transparent; color: var(--el-icon);
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; position: relative; }
+.b:hover { background: rgba(134, 150, 160, .15); }
+.b svg { width: 24px; height: 24px; fill: currentColor; }
+.lang { width: auto; min-width: 36px; padding: 0 7px; border-radius: 20px; font-size: 13px; font-weight: 700; letter-spacing: .4px; }
+.lang.auto { color: var(--el-accent); }
+.rec::after { content: ''; position: absolute; top: 9px; right: 9px; width: 7px; height: 7px; border-radius: 50%; background: var(--el-accent); }
+.rec.recording { color: #fff; background: var(--el-rec); animation: el-pulse 1.2s ease-in-out infinite; }
+.rec.recording::after { display: none; }
+`;
+
+const POPOVER_CSS = `
+:host { position: fixed; z-index: 1000; }
+.pop { width: 290px; }
 .hint { font-size: 12px; margin: 6px 0 0 24px; }
 `;
 
-/** Floating EchoLang controls, anchored above the right side of the chat composer. */
 export class Toolbar {
   readonly host: HTMLElement;
+  private readonly popHost: HTMLElement;
   private readonly recordBtn: HTMLButtonElement;
   private readonly langBtn: HTMLButtonElement;
-  private readonly langLabel: HTMLSpanElement;
   private readonly popover: HTMLDivElement;
   private prefs: ChatPrefs | null = null;
   private defaultLang: LangCode = 'en';
 
   constructor(private readonly handlers: ToolbarHandlers) {
-    const { host, root } = createShadowHost('echolang-toolbar', CSS);
-    this.host = host;
-    host.style.cssText = 'position:fixed;z-index:1000;display:none;';
-
-    this.langLabel = h('span');
-    this.langBtn = h(
-      'button',
-      { class: 'el-icon-btn lang', title: t('toolbar_chatSettings'), onclick: () => this.togglePopover() },
-      icon('globe'),
-      this.langLabel,
-    );
+    const bar = createShadowHost('echolang-toolbar', CSS);
+    this.host = bar.host;
+    this.langBtn = h('button', { class: 'b lang', title: t('toolbar_chatSettings'), onclick: () => this.togglePopover() });
     const translateBtn = h(
       'button',
-      { class: 'el-icon-btn', title: t('toolbar_translateText'), onclick: () => handlers.onTranslateText() },
+      { class: 'b', title: t('toolbar_translateText'), onclick: () => handlers.onTranslateText() },
       icon('translate'),
     );
-    this.recordBtn = h('button', { class: 'el-icon-btn', title: t('toolbar_record'), onclick: () => handlers.onRecord() }, icon('mic'));
-    this.popover = h('div', { class: 'el-panel el-popover', hidden: true });
+    this.recordBtn = h('button', { class: 'b rec', title: t('toolbar_record'), onclick: () => handlers.onRecord() }, icon('mic'));
+    bar.root.append(this.langBtn, translateBtn, this.recordBtn);
 
-    root.appendChild(h('div', { class: 'bar' }, this.langBtn, translateBtn, this.recordBtn, this.popover));
+    const pop = createShadowHost('echolang-popover', POPOVER_CSS);
+    this.popHost = pop.host;
+    this.popover = h('div', { class: 'el-panel pop' });
+    pop.root.appendChild(this.popover);
+    this.popHost.hidden = true;
 
     document.addEventListener(
       'mousedown',
       (e) => {
-        if (!this.popover.hidden && !e.composedPath().includes(host)) this.popover.hidden = true;
+        if (this.popHost.hidden) return;
+        const path = e.composedPath();
+        if (!path.includes(this.popHost) && !path.includes(this.langBtn)) this.closePopover();
       },
       true,
     );
   }
 
-  /** Attaches to the page and follows the composer position; hides when no chat is open. */
+  /** Keeps the buttons right before WhatsApp's mic (or send) button; removes them when no chat is open. */
   update(doc: Document = document): void {
-    if (!this.host.isConnected) doc.body.appendChild(this.host);
     const footer = sel.footer(doc);
-    if (!footer) {
-      this.host.style.display = 'none';
-      this.popover.hidden = true;
+    const anchor = footer && (sel.micButton(doc) ?? sel.recordingSendButton(doc));
+    if (!footer || !anchor) {
+      this.host.remove();
+      this.closePopover();
       return;
     }
-    const rect = footer.getBoundingClientRect();
-    const win = doc.defaultView ?? window;
-    this.host.style.display = 'block';
-    this.host.style.top = `${Math.round(rect.top - 48)}px`;
-    this.host.style.right = `${Math.round(win.innerWidth - rect.right + 14)}px`;
+    const slot = rowChild(anchor, footer, sel.composer(doc));
+    if (slot.parentElement && (this.host.parentElement !== slot.parentElement || this.host.nextElementSibling !== slot)) {
+      slot.parentElement.insertBefore(this.host, slot);
+    }
+    if (!this.popHost.hidden) this.placePopover();
   }
 
   setChat(prefs: ChatPrefs, defaultLang: LangCode): void {
     this.prefs = prefs;
     this.defaultLang = defaultLang;
-    this.langLabel.textContent = langTag(prefs.targetLang ?? defaultLang);
-    this.langBtn.classList.toggle('active', prefs.auto);
-    if (!this.popover.hidden) this.renderPopover();
+    this.langBtn.textContent = langTag(prefs.targetLang ?? defaultLang);
+    this.langBtn.classList.toggle('auto', prefs.auto);
+    if (!this.popHost.hidden) this.renderPopover();
   }
 
   setRecording(on: boolean): void {
@@ -92,21 +102,29 @@ export class Toolbar {
   }
 
   private togglePopover(): void {
-    this.popover.hidden = !this.popover.hidden;
-    if (!this.popover.hidden) this.renderPopover();
+    if (this.popHost.hidden) {
+      this.renderPopover();
+      if (!this.popHost.isConnected) document.body.appendChild(this.popHost);
+      this.popHost.hidden = false;
+      this.placePopover();
+    } else this.closePopover();
+  }
+
+  private closePopover(): void {
+    this.popHost.hidden = true;
+  }
+
+  /** Opens upwards, right-aligned with the language button. */
+  private placePopover(): void {
+    const r = this.langBtn.getBoundingClientRect();
+    this.popHost.style.bottom = `${Math.round(window.innerHeight - r.top + 10)}px`;
+    this.popHost.style.right = `${Math.max(8, Math.round(window.innerWidth - r.right - 80))}px`;
   }
 
   private renderPopover(): void {
     const prefs = this.prefs;
-    if (!prefs) {
-      this.popover.hidden = true;
-      return;
-    }
-    const auto = h('input', {
-      type: 'checkbox',
-      checked: prefs.auto,
-      onchange: () => this.handlers.onAutoChange(auto.checked),
-    });
+    if (!prefs) return;
+    const auto = h('input', { type: 'checkbox', checked: prefs.auto, onchange: () => this.handlers.onAutoChange(auto.checked) });
     this.popover.replaceChildren(
       h('div', { class: 'el-label' }, t('chat_targetLang')),
       languageSelect(prefs.targetLang ?? this.defaultLang, (lang) => this.handlers.onChatLang(lang)),
@@ -114,4 +132,14 @@ export class Toolbar {
       h('div', { class: 'hint el-muted' }, t('chat_autoHint')),
     );
   }
+}
+
+/** The ancestor of `anchor` that is a direct item of the row holding the composer. */
+export function rowChild(anchor: HTMLElement, footer: HTMLElement, composer: HTMLElement | null): HTMLElement {
+  let el = anchor;
+  while (el.parentElement && el.parentElement !== footer) {
+    if (composer && el.parentElement.contains(composer)) return el;
+    el = el.parentElement;
+  }
+  return el;
 }

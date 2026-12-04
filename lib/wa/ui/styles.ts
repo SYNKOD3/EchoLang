@@ -26,6 +26,7 @@ export const BASE_CSS = `
 }
 * { box-sizing: border-box; font: inherit; }
 [hidden] { display: none !important; }
+:host([hidden]) { display: none !important; }
 
 .el-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;

@@ -69,7 +69,7 @@ export class ReviewPanel {
     const width = Math.min(480, Math.max(280, rect.width - 28));
     this.host.style.width = `${Math.round(width)}px`;
     this.host.style.right = `${Math.round(win.innerWidth - rect.right + 14)}px`;
-    this.host.style.bottom = `${Math.round(win.innerHeight - rect.top + 54)}px`;
+    this.host.style.bottom = `${Math.round(win.innerHeight - rect.top + 8)}px`;
   }
 
   private show(...children: (Node | null | false)[]): void {
