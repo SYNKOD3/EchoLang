@@ -10,6 +10,7 @@ export default defineContentScript({
       win: window,
       origin: location.origin,
       mediaDevicesProto: MediaDevices.prototype,
+      permissionsProto: typeof Permissions === 'undefined' ? undefined : Permissions.prototype,
       mediaElementProto: HTMLMediaElement.prototype,
       createAudioContext: () => new AudioContext(),
       fetchImpl: (url) => fetch(url),

@@ -29,7 +29,12 @@ interface MediaElementLike {
 export interface PageBridgeDeps {
   win: WindowLike;
   origin: string;
-  mediaDevicesProto: { getUserMedia(constraints?: MediaStreamConstraints): Promise<MediaStream> };
+  mediaDevicesProto: {
+    getUserMedia(constraints?: MediaStreamConstraints): Promise<MediaStream>;
+    enumerateDevices?(): Promise<MediaDeviceInfo[]>;
+  };
+  /** Optional: while armed, report the microphone permission as granted. */
+  permissionsProto?: { query(descriptor: PermissionDescriptor): Promise<PermissionStatus> };
   mediaElementProto: { play(): Promise<void> };
   createAudioContext: () => MinimalAudioContext;
   fetchImpl: (url: string) => Promise<Response>;
@@ -124,6 +129,32 @@ export function installPageBridge(deps: PageBridgeDeps): void {
       throw err;
     });
   };
+
+  // While armed, WhatsApp must not stop at its own "allow microphone" / "no microphone" checks.
+  const originalEnumerate = deps.mediaDevicesProto.enumerateDevices;
+  if (originalEnumerate) {
+    deps.mediaDevicesProto.enumerateDevices = async function (this: unknown) {
+      const devices = await originalEnumerate.call(this);
+      if (!mic || devices.some((d) => d.kind === 'audioinput')) return devices;
+      const fake = { deviceId: 'echolang', groupId: 'echolang', kind: 'audioinput', label: 'EchoLang', toJSON: () => ({}) };
+      return [...devices, fake as unknown as MediaDeviceInfo];
+    };
+  }
+  const permissions = deps.permissionsProto;
+  if (permissions) {
+    const originalQuery = permissions.query;
+    permissions.query = async function (this: unknown, descriptor: PermissionDescriptor) {
+      const status = await originalQuery.call(this, descriptor);
+      if (!mic || descriptor?.name !== ('microphone' as PermissionName) || status.state === 'granted') return status;
+      return new Proxy(status, {
+        get: (target, prop) => {
+          if (prop === 'state') return 'granted';
+          const value = Reflect.get(target, prop, target) as unknown;
+          return typeof value === 'function' ? (value as (...a: unknown[]) => unknown).bind(target) : value;
+        },
+      });
+    };
+  }
 
   const originalPlay = deps.mediaElementProto.play;
   deps.mediaElementProto.play = function (this: MediaElementLike) {

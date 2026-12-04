@@ -39,13 +39,19 @@ function setup() {
     createBufferSource: () => source,
   };
   const originalGum = vi.fn(async () => realStream);
-  const mediaDevicesProto = { getUserMedia: originalGum as (c?: MediaStreamConstraints) => Promise<MediaStream> };
+  const mediaDevicesProto = {
+    getUserMedia: originalGum as (c?: MediaStreamConstraints) => Promise<MediaStream>,
+    enumerateDevices: async () => [{ kind: 'videoinput', deviceId: 'cam' }] as MediaDeviceInfo[],
+  };
+  const permissionsProto = {
+    query: async (d: PermissionDescriptor) => ({ name: d.name, state: 'prompt', ping(this: { state: string }) { return this.state; } }) as unknown as PermissionStatus,
+  };
   const originalPlay = vi.fn(async () => {});
   const mediaElementProto = { play: originalPlay as () => Promise<void> };
   const fetchImpl = vi.fn(async () => new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'audio/ogg' } }));
-  installPageBridge({ win, origin: ORIGIN, mediaDevicesProto, mediaElementProto, createAudioContext: () => ctx, fetchImpl });
+  installPageBridge({ win, origin: ORIGIN, mediaDevicesProto, permissionsProto, mediaElementProto, createAudioContext: () => ctx, fetchImpl });
   const channel = new PageChannel(win, { origin: ORIGIN, nonce: 'n1', helloIntervalMs: 20, connectTimeoutMs: 300 });
-  return { win, channel, mediaDevicesProto, mediaElementProto, originalGum, originalPlay, source, ctx, trackStop, synthetic, realStream, fetchImpl };
+  return { win, channel, mediaDevicesProto, permissionsProto, mediaElementProto, originalGum, originalPlay, source, ctx, trackStop, synthetic, realStream, fetchImpl };
 }
 
 describe('page bridge + channel', () => {
@@ -92,6 +98,19 @@ describe('page bridge + channel', () => {
     // Arming is one-shot.
     await mediaDevicesProto.getUserMedia({ audio: true });
     expect(originalGum).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports a granted microphone and an input device only while armed', async () => {
+    const { channel, mediaDevicesProto, permissionsProto } = setup();
+    const mic = { name: 'microphone' as PermissionName };
+    expect((await permissionsProto.query(mic)).state).toBe('prompt');
+    expect((await mediaDevicesProto.enumerateDevices()).map((d) => d.kind)).toEqual(['videoinput']);
+    await channel.armMic(new Uint8Array([1]).buffer);
+    const status = (await permissionsProto.query(mic)) as unknown as { state: string; ping(): string };
+    expect(status.state).toBe('granted');
+    expect(status.ping()).toBe('prompt'); // methods still run against the real object
+    expect((await permissionsProto.query({ name: 'camera' as PermissionName })).state).toBe('prompt');
+    expect((await mediaDevicesProto.enumerateDevices()).map((d) => d.kind)).toEqual(['videoinput', 'audioinput']);
   });
 
   it('captures the next playback and restores the element', async () => {
