@@ -6,8 +6,11 @@ import { langName, langTag } from './language-select';
 
 export type CardKind = 'audio' | 'text';
 
-/** Message ids whose translation the user minimized (survives WhatsApp re-rendering the row). */
-const collapsedIds = new Set<string>();
+/**
+ * Minimized state the user chose per message id (survives WhatsApp re-rendering the row).
+ * Without a choice, received translations open expanded and your own transcriptions minimized.
+ */
+const collapsedById = new Map<string, boolean>();
 
 export interface CardHandlers {
   onTranslate(): void;
@@ -120,7 +123,19 @@ export class MessageCard {
       h(
         'div',
         { class: `row${this.kind === 'text' ? ' idle-text' : ''}` },
-        h('button', { class: 'chip', onclick: () => this.handlers.onTranslate() }, icon('translate'), t(this.own ? 'msg_transcribe' : 'msg_translate')),
+        h(
+          'button',
+          {
+            class: 'chip',
+            onclick: () => {
+              // You asked for this one: show it open, even if it's your own voice note.
+              collapsedById.set(this.id, false);
+              this.handlers.onTranslate();
+            },
+          },
+          icon('translate'),
+          t(this.own ? 'msg_transcribe' : 'msg_translate'),
+        ),
       ),
     );
   }
@@ -153,12 +168,11 @@ export class MessageCard {
     const langs = r.from ? `${langTag(r.from)} → ${langTag(r.to)}` : `→ ${langTag(r.to)}`;
     const title = r.sameLanguage ? `${t('msg_alreadyIn')} ${langName(r.from ?? r.to)}` : t('msg_translation');
     const toggleCollapsed = (collapse: boolean) => {
-      if (collapse) collapsedIds.add(this.id);
-      else collapsedIds.delete(this.id);
+      collapsedById.set(this.id, collapse);
       this.showResult(r);
     };
 
-    if (collapsedIds.has(this.id)) {
+    if (collapsedById.get(this.id) ?? this.own) {
       const chev = icon('expand');
       chev.classList.add('chev');
       this.render(
